@@ -63,8 +63,8 @@ main :: proc() {
 			}
 		}
 
-		if file_edited && false {
-			write_err := os.write_entire_file_from_bytes(filename, nil)
+		if file_edited {
+			write_err := os.write_entire_file_from_bytes(filename, revised.buf[:])
 			if write_err != nil {
 				log.errorf("Error writing file %v, %v", filename, write_err)
 			}
