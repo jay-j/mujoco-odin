@@ -1,5 +1,7 @@
 package import_cleanup
 
+import "core:c/libc"
+import "core:fmt"
 import "core:log"
 import "core:os"
 import "core:strings"
@@ -69,5 +71,9 @@ main :: proc() {
 				log.errorf("Error writing file %v, %v", filename, write_err)
 			}
 		}
+
+		// Run OLS's odinfmt on all the files
+		cmdstr := fmt.tprintf("odinfmt %v -w", filename)
+		libc.system(strings.clone_to_cstring(cmdstr))
 	}
 }
