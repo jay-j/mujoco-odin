@@ -25,7 +25,6 @@ main :: proc() {
 		log.fatalf("Could not get files in the directory: %v", glob_err)
 	}
 
-	rx, rx_err := regex.create(" \\^.*, \\/\\/ .*\\(.* x .*\\)")
 
 	// for each Odin file
 	for filename in filenames {
@@ -35,45 +34,134 @@ main :: proc() {
 			log.errorf("Could not open file %v, %v", filename, file_err)
 		}
 
-		file_edited: bool = false
+		modified: bool = false
 		file_str := string(file)
 
-		capture := regex.preallocate_capture()
+		file_str = convert_to_multipointer(file_str, &modified, context.temp_allocator)
 
-		revised: strings.Builder
-		strings.builder_init(&revised)
+		file_str = convert_type_integers(file_str, &modified, context.temp_allocator)
 
-		for line in strings.split_lines_iterator(&file_str) {
-
-			n, found := regex.match_with_preallocated_capture(rx, line, &capture)
-
-			if found {
-				log.debugf("found!: %v", capture)
-				// edit this line!
-				range := capture.pos[0]
-				strings.write_string(&revised, line[0:range[0] + 1])
-				strings.write_string(&revised, "[^]")
-				strings.write_string(&revised, line[range[0] + 2:range[1]])
-				strings.write_string(&revised, "\n")
-
-				file_edited = true
-
-			} else {
-				// if line does not match, add it back anyways
-				strings.write_string(&revised, line)
-				strings.write_string(&revised, "\n")
-			}
-		}
-
-		if file_edited {
-			write_err := os.write_entire_file_from_bytes(filename, revised.buf[:])
+		if modified {
+			write_err := os.write_entire_file_from_string(filename, file_str)
 			if write_err != nil {
 				log.errorf("Error writing file %v, %v", filename, write_err)
 			}
 		}
 
 		// Run OLS's odinfmt on all the files
+		log.debugf("Running $ odinfmt -v -w %v", filename)
 		cmdstr := fmt.tprintf("odinfmt %v -w", filename)
 		libc.system(strings.clone_to_cstring(cmdstr))
+
+		free_all(context.temp_allocator)
 	}
+}
+
+
+// Convert pointers to multi-pointers, relying on the (n x blah) comments
+convert_to_multipointer :: proc(
+	file_str: string,
+	modified: ^bool,
+	allocator := context.allocator,
+) -> (
+	revised_str: string,
+) {
+	file_str := file_str
+	rx, rx_err := regex.create(" \\^.*, *\\/\\/ .*\\(.* x .*\\)")
+	capture := regex.preallocate_capture()
+
+	revised: strings.Builder
+	strings.builder_init(&revised, allocator)
+
+	for line in strings.split_lines_iterator(&file_str) {
+		n, found := regex.match_with_preallocated_capture(rx, line, &capture)
+
+		if found {
+			// edit this line!
+			range := capture.pos[0]
+			strings.write_string(&revised, line[0:range[0] + 1])
+			strings.write_string(&revised, "[^]")
+			strings.write_string(&revised, line[range[0] + 2:range[1]])
+			strings.write_string(&revised, "\n")
+
+			modified^ = true
+
+		} else {
+			// if line does not match, add it back anyways
+			strings.write_string(&revised, line)
+			strings.write_string(&revised, "\n")
+		}
+	}
+
+	revised_str = strings.to_string(revised)
+	return
+}
+
+
+// Convert integers into their true enum types, relying on comment convention
+convert_type_integers :: proc(
+	file_str: string,
+	modified: ^bool,
+	allocator := context.allocator,
+) -> (
+	revised_str: string,
+) {
+	// Match a line with the pattern of having a custom type suggested
+	file_str := file_str
+	rx, rx_err := regex.create("[\\] ][a-zA-Z0-9]*, \\/\\/.*\\(mjt[a-zA-Z]{3,20}\\)")
+	capture := regex.preallocate_capture()
+
+	revised: strings.Builder
+	strings.builder_init(&revised, allocator)
+
+	for line in strings.split_lines_iterator(&file_str) {
+		n, found := regex.match_with_preallocated_capture(rx, line, &capture)
+
+		if found {
+			// TODO more robustly pull the types from the parsing rather than
+			// rely only on the formatted comment.
+			log.debugf("type phase to change: %v", line)
+
+			// edit this line!
+			range := capture.pos[0]
+
+			comma_loc: int = -1
+			type_loc_start: int = -1
+			type_loc_end: int = -1
+
+			// Dumb stuff to figure out the type and preserve the original comment
+			for c := range[0] + 1; c < range[1]; c += 1 {
+				if comma_loc == -1 && line[c] == ',' {
+					comma_loc = c
+				}
+
+				if type_loc_start == -1 && line[c] == '(' {
+					type_loc_start = c + 1 + 2 // skip the leading 'mj'
+				}
+				if type_loc_end == -1 && line[c] == ')' {
+					type_loc_end = c
+				}
+			}
+
+			// write the start of the line
+			strings.write_string(&revised, line[0:range[0] + 1])
+
+			// write the type name
+			strings.write_string(&revised, line[type_loc_start:type_loc_end])
+
+			// write the remainder of the line
+			strings.write_string(&revised, line[comma_loc:])
+			strings.write_string(&revised, "\n") // split is stripping newlines
+
+			modified^ = true
+
+		} else {
+			// if line does not match, add it back anyways
+			strings.write_string(&revised, line)
+			strings.write_string(&revised, "\n")
+		}
+	}
+
+	revised_str = strings.to_string(revised)
+	return
 }
