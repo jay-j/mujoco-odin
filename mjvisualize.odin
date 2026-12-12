@@ -172,7 +172,7 @@ vCamera :: struct {
 	elevation:    f64,    // camera elevation (deg)
 
 	// orthographic / perspective
-	orthographic: i32, // 0: perspective; 1: orthographic
+	orthographic: tProjection, // 0: perspective; 1: orthographic
 } // abstract camera
 
 //---------------------------------- mjvGLCamera ---------------------------------------------------
@@ -256,19 +256,19 @@ vLight :: struct {
 
 //---------------------------------- mjvOption -----------------------------------------------------
 vOption :: struct {
-	label:         tLabel, // what objects to label (mjtLabel)
-	frame:         tFrame, // which frame to show (mjtFrame)
-	geomgroup:     [6]b8,  // geom visualization by group
-	sitegroup:     [6]b8,  // site visualization by group
-	jointgroup:    [6]b8,  // joint visualization by group
-	tendongroup:   [6]b8,  // tendon visualization by group
-	actuatorgroup: [6]b8,  // actuator visualization by group
-	flexgroup:     [6]b8,  // flex visualization by group
-	skingroup:     [6]b8,  // skin visualization by group
-	flags:         [31]b8, // visualization flags (indexed by mjtVisFlag)
-	bvh_depth:     i32,    // depth of the bounding volume hierarchy to be visualized
-	flex_layer:    i32,    // element layer to be visualized for 3D flex
-	offset:        [3]f32, // offset added to rendered positions
+	label:         tLabel,       // what objects to label (mjtLabel)
+	frame:         tFrame,       // which frame to show (mjtFrame)
+	geomgroup:     [6]b8,        // geom visualization by group
+	sitegroup:     [6]b8,        // site visualization by group
+	jointgroup:    [6]b8,        // joint visualization by group
+	tendongroup:   [6]b8,        // tendon visualization by group
+	actuatorgroup: [6]b8,        // actuator visualization by group
+	flexgroup:     [6]b8,        // flex visualization by group
+	skingroup:     [6]b8,        // skin visualization by group
+	flags:         [31]tVisFlag, // visualization flags (indexed by mjtVisFlag)
+	bvh_depth:     i32,          // depth of the bounding volume hierarchy to be visualized
+	flex_layer:    i32,          // element layer to be visualized for 3D flex
+	offset:        [3]f32,       // offset added to rendered positions
 } // abstract visualization options
 
 //---------------------------------- mjvScene ------------------------------------------------------
@@ -320,8 +320,8 @@ vScene :: struct {
 	scale:           f32,    // model scaling
 
 	// OpenGL rendering effects
-	stereo:          tStereo, // stereoscopic rendering (mjtStereo)
-	flags:           [12]b8,  // rendering flags (indexed by mjtRndFlag)
+	stereo:          tStereo,      // stereoscopic rendering (mjtStereo)
+	flags:           [12]tRndFlag, // rendering flags (indexed by mjtRndFlag)
 
 	// framing
 	framewidth:      i32,    // frame pixel width; 0: disable framing

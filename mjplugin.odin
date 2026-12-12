@@ -96,18 +96,19 @@ pEncoder :: struct {
 
 //---------------------------------- Plugins -------------------------------------------------------
 tPluginCapabilityBit :: enum u32 {
-	ACTUATOR = 1, // actuator forces
-	SENSOR   = 2, // sensor measurements
-	PASSIVE  = 4, // passive forces
-	SDF      = 8, // signed distance fields
+	ACTUATOR = 0, // actuator forces
+	SENSOR   = 1, // sensor measurements
+	PASSIVE  = 2, // passive forces
+	SDF      = 3, // signed distance fields
 }
+tPluginCapability :: bit_set[tPluginCapabilityBit;u32]
 
 pPlugin :: struct {
-	name:               cstring,  // globally unique name identifying the plugin
-	nattribute:         i32,      // number of configuration attributes
-	attributes:         ^cstring, // name of configuration attributes
-	capabilityflags:    i32,      // plugin capabilities: bitfield of mjtPluginCapabilityBit
-	needstage:          tStage,   // sensor computation stage (mjtStage)
+	name:               cstring,           // globally unique name identifying the plugin
+	nattribute:         i32,               // number of configuration attributes
+	attributes:         ^cstring,          // name of configuration attributes
+	capabilityflags:    tPluginCapability, // plugin capabilities: bitfield of mjtPluginCapabilityBit
+	needstage:          tStage,            // sensor computation stage (mjtStage)
 
 	// number of mjtNums needed to store the state of a plugin instance (required)
 	nstate:             proc "c" (m: ^Model, instance: i32) -> i32,

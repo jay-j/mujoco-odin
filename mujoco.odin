@@ -133,7 +133,7 @@ foreign lib {
 	// Return 0 on success.
 	// Nullable: width, height, colorspace, error
 	@(link_prefix = "mj_")
-	loadTexture :: proc(m: ^Model, id: i32, data: ^^b8, width: ^i32, height: ^i32, colorspace: ^i32, error: cstring, error_sz: i32) -> i32 ---
+	loadTexture :: proc(m: ^Model, id: i32, data: ^^b8, width: ^i32, height: ^i32, colorspace: ^tColorSpace, error: cstring, error_sz: i32) -> i32 ---
 
 	// Copy of m with every by-reference asset loaded into it, as compilation would have stored it.
 	// Return NULL with error on a file that does not resolve. A hermetic MJB file of a model with
@@ -189,11 +189,11 @@ foreign lib {
 
 	// Forward dynamics with skip; skipstage is mjtStage.
 	@(link_prefix = "mj_")
-	forwardSkip :: proc(m: ^Model, d: ^Data, skipstage: i32, skipsensor: i32) ---
+	forwardSkip :: proc(m: ^Model, d: ^Data, skipstage: tStage, skipsensor: i32) ---
 
 	// Inverse dynamics with skip; skipstage is mjtStage.
 	@(link_prefix = "mj_")
-	inverseSkip :: proc(m: ^Model, d: ^Data, skipstage: i32, skipsensor: i32) ---
+	inverseSkip :: proc(m: ^Model, d: ^Data, skipstage: tStage, skipsensor: i32) ---
 
 	// Set default options for length range computation.
 	@(link_prefix = "mj_")
@@ -730,7 +730,7 @@ foreign lib {
 
 	// Map from body local to global Cartesian coordinates, sameframe takes values from mjtSameFrame.
 	@(link_prefix = "mj_")
-	local2Global :: proc(d: ^Data, xpos: ^[3]f64, xmat: ^[9]f64, pos: ^[3]f64, quat: ^[4]f64, body: i32, sameframe: b8) ---
+	local2Global :: proc(d: ^Data, xpos: ^[3]f64, xmat: ^[9]f64, pos: ^[3]f64, quat: ^[4]f64, body: i32, sameframe: u8) ---
 
 	// Sum all body masses.
 	@(link_prefix = "mj_")
@@ -830,13 +830,13 @@ foreign lib {
 	v_alignToCamera :: proc(res: ^[3]f64, vec: ^[3]f64, forward: ^[3]f64) ---
 
 	// Move camera with mouse; action is mjtMouse.
-	v_moveCamera :: proc(m: ^Model, action: i32, reldx: f64, reldy: f64, cam: ^vCamera) ---
+	v_moveCamera :: proc(m: ^Model, action: tMouse, reldx: f64, reldy: f64, cam: ^vCamera) ---
 
 	// Move perturb object with mouse; action is mjtMouse.
-	v_movePerturb :: proc(m: ^Model, d: ^Data, action: i32, reldx: f64, reldy: f64, scn: ^vScene, pert: ^vPerturb) ---
+	v_movePerturb :: proc(m: ^Model, d: ^Data, action: tMouse, reldx: f64, reldy: f64, scn: ^vScene, pert: ^vPerturb) ---
 
 	// Move model with mouse; action is mjtMouse.
-	v_moveModel :: proc(m: ^Model, action: i32, reldx: f64, reldy: f64, roomup: ^[3]f64, scn: ^vScene) ---
+	v_moveModel :: proc(m: ^Model, action: tMouse, reldx: f64, reldy: f64, roomup: ^[3]f64, scn: ^vScene) ---
 
 	// Copy perturb pos,quat from selected body; set scale for perturbation.
 	v_initPerturb :: proc(m: ^Model, d: ^Data, scn: ^vScene, pert: ^vPerturb) ---
@@ -919,7 +919,7 @@ foreign lib {
 	r_getRendererInfo :: proc(info: ^rRendererInfo) ---
 
 	// Allocate resources in custom OpenGL context; fontscale is mjtFontScale.
-	r_makeContext :: proc(m: ^Model, con: ^rContext, fontscale: i32) ---
+	r_makeContext :: proc(m: ^Model, con: ^rContext, fontscale: tFontScale) ---
 
 	// Change font of existing context.
 	r_changeFont :: proc(fontscale: i32, con: ^rContext) ---
@@ -948,7 +948,7 @@ foreign lib {
 
 	// Set OpenGL framebuffer for rendering: mjFB_WINDOW or mjFB_OFFSCREEN.
 	// If only one buffer is available, set that buffer and ignore framebuffer argument.
-	r_setBuffer :: proc(framebuffer: i32, con: ^rContext) ---
+	r_setBuffer :: proc(framebuffer: tFramebuffer, con: ^rContext) ---
 
 	// Read pixels from current OpenGL framebuffer to client buffer.
 	// Viewport is in OpenGL framebuffer; client buffer starts at (0,0).
@@ -969,10 +969,10 @@ foreign lib {
 	r_blitAux :: proc(index: i32, src: rRect, left: i32, bottom: i32, con: ^rContext) ---
 
 	// Draw text at (x,y) in relative coordinates; font is mjtFont.
-	r_text :: proc(font: i32, txt: cstring, con: ^rContext, x: f32, y: f32, r: f32, g: f32, b: f32) ---
+	r_text :: proc(font: tFont, txt: cstring, con: ^rContext, x: f32, y: f32, r: f32, g: f32, b: f32) ---
 
 	// Draw text overlay; font is mjtFont; gridpos is mjtGridPos.
-	r_overlay :: proc(font: i32, gridpos: i32, viewport: rRect, overlay: cstring, overlay2: cstring, con: ^rContext) ---
+	r_overlay :: proc(font: tFont, gridpos: tGridPos, viewport: rRect, overlay: cstring, overlay2: cstring, con: ^rContext) ---
 
 	// Get maximum viewport for active buffer.
 	r_maxViewport :: proc(con: ^rContext) -> rRect ---

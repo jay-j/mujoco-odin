@@ -25,7 +25,7 @@ BatchConfig :: struct {
 
 BatchRecord :: struct {
 	field: cstring, // mjData field (as for mjb_output), NULL: record a state
-	spec:  i32,     // mjtState bits of the recorded state
+	spec:  tState,  // mjtState bits of the recorded state
 	buf:   rawptr,  // output (n x nstep x size), of the field's type
 } // mjData field or state recorded by mjb_rollout
 
@@ -57,7 +57,7 @@ foreign lib {
 
 	// Return address of a state component (one mjtState bit) in the first row; rows are nstate apart.
 	// Nullable: size
-	b_stateComponent :: proc(b: ^Batch, component: i32, size: ^i32) -> ^f64 ---
+	b_stateComponent :: proc(b: ^Batch, component: tState, size: ^i32) -> ^f64 ---
 
 	// Return warning counters (nsim x mjNWARNING).
 	b_warning :: proc(b: ^Batch) -> ^WarningStat ---
@@ -65,11 +65,11 @@ foreign lib {
 	// Advance simulations by nstep calls to mj_step, then compute stages up to stage (mjtStage);
 	// return number of failed simulations.
 	// Nullable: ids
-	b_step :: proc(b: ^Batch, ids: ^i32, nid: i32, nstep: i32, stage: i32) -> i32 ---
+	b_step :: proc(b: ^Batch, ids: ^i32, nid: i32, nstep: i32, stage: tStage) -> i32 ---
 
 	// Compute stages up to stage (mjtStage) on simulations; return number of failed simulations.
 	// Nullable: ids
-	b_forward :: proc(b: ^Batch, ids: ^i32, nid: i32, stage: i32) -> i32 ---
+	b_forward :: proc(b: ^Batch, ids: ^i32, nid: i32, stage: tStage) -> i32 ---
 
 	// Reset simulations to keyframes (key, per simulation; -1 or NULL: defaults), then compute stages;
 	// return number failed.

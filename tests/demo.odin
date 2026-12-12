@@ -23,7 +23,7 @@ main :: proc() {
 
 	// Conect the model to the rendering system
 	mj.v_makeScene(m, &gfx.scn, 2000)
-	mj.r_makeContext(m, &gfx.con, i32(mj.tFontScale._150))
+	mj.r_makeContext(m, &gfx.con, mj.tFontScale._150)
 
 	main_loop: for {
 		// Process events (mouse, keyboard)

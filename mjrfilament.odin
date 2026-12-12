@@ -629,33 +629,33 @@ foreign lib {
 
 // Material properties for a renderable (mjrfRenderable).
 rfMaterial :: struct {
-	color:                [4]f32,     // object color; defaults to white
-	segmentation_id:      i32,        // ID for segmentation rendering; maps to RGB8 (lower 24 bits)
-	island_id:            i32,        // ID to which the renderable belongs
-	sleep_state:          i32,        // sleep state of the renderable [mjtSleepState]
-	uv_scale:             [3]f32,     // scale applied to UV coordinates; defaults to (1,1,1)
-	uv_offset:            [3]f32,     // offset applied to UV coordinates; defaults to (0,0,0)
-	scissor:              [4]f32,     // if non-zero, applies scissor testing when rendering
-	metallic:             f32,        // metallic factory [0, 1]; disabled if < 0
-	roughness:            f32,        // roughness factor [0, 1]; disabled if < 0
-	specular:             f32,        // specular factor [0, 1]; disabled if < 0
-	glossiness:           f32,        // glossiness factor [0, 1]; disabled if < 0
-	emissive:             f32,        // emissive/glow factor [0, 1]; disabled if < 0
-	reflectance:          f32,        // blend factor for reflective surfaces [0, 1]; applies to planes
-	decor:                b8,         // ux/decor element: unlit, drawn on the decor layer, no shadows
-	selected:             b8,         // for "selected" ux elements, adds additional styling
-	color_texture:        ^rfTexture, // color/albedo texture (RGB8)
-	opacity_texture:      ^rfTexture, // opacity texture (A8)
-	normal_texture:       ^rfTexture, // normal map texture (RGB8)
-	metallic_texture:     ^rfTexture, // metallic map texture (R8)
-	roughness_texture:    ^rfTexture, // roughness map texture (R8)
-	occlusion_texture:    ^rfTexture, // ambient occlusion texture (R8)
-	orm_texture:          ^rfTexture, // occlusion/roughness/metallic texture (RGB8)
-	emissive_texture:     ^rfTexture, // emissive texture (RGB8)
-	reflection_texture:   ^rfTexture, // reflection texture (internal)
-	reflection_normal:    [3]f32,     // mirror normal, gates reflection to front face (internal)
-	reflection_view_proj: [16]f32,    // main camera view-proj for reflection UV mapping (internal)
-	haze_ratio:           f32,        // horizon haze ratio [0, 1]; disabled if < 0 (internal)
+	color:                [4]f32,      // object color; defaults to white
+	segmentation_id:      i32,         // ID for segmentation rendering; maps to RGB8 (lower 24 bits)
+	island_id:            i32,         // ID to which the renderable belongs
+	sleep_state:          tSleepState, // sleep state of the renderable [mjtSleepState]
+	uv_scale:             [3]f32,      // scale applied to UV coordinates; defaults to (1,1,1)
+	uv_offset:            [3]f32,      // offset applied to UV coordinates; defaults to (0,0,0)
+	scissor:              [4]f32,      // if non-zero, applies scissor testing when rendering
+	metallic:             f32,         // metallic factory [0, 1]; disabled if < 0
+	roughness:            f32,         // roughness factor [0, 1]; disabled if < 0
+	specular:             f32,         // specular factor [0, 1]; disabled if < 0
+	glossiness:           f32,         // glossiness factor [0, 1]; disabled if < 0
+	emissive:             f32,         // emissive/glow factor [0, 1]; disabled if < 0
+	reflectance:          f32,         // blend factor for reflective surfaces [0, 1]; applies to planes
+	decor:                b8,          // ux/decor element: unlit, drawn on the decor layer, no shadows
+	selected:             b8,          // for "selected" ux elements, adds additional styling
+	color_texture:        ^rfTexture,  // color/albedo texture (RGB8)
+	opacity_texture:      ^rfTexture,  // opacity texture (A8)
+	normal_texture:       ^rfTexture,  // normal map texture (RGB8)
+	metallic_texture:     ^rfTexture,  // metallic map texture (R8)
+	roughness_texture:    ^rfTexture,  // roughness map texture (R8)
+	occlusion_texture:    ^rfTexture,  // ambient occlusion texture (R8)
+	orm_texture:          ^rfTexture,  // occlusion/roughness/metallic texture (RGB8)
+	emissive_texture:     ^rfTexture,  // emissive texture (RGB8)
+	reflection_texture:   ^rfTexture,  // reflection texture (internal)
+	reflection_normal:    [3]f32,      // mirror normal, gates reflection to front face (internal)
+	reflection_view_proj: [16]f32,     // main camera view-proj for reflection UV mapping (internal)
+	haze_ratio:           f32,         // horizon haze ratio [0, 1]; disabled if < 0 (internal)
 }
 
 @(default_calling_convention = "c", link_prefix = "mj")

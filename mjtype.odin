@@ -404,7 +404,7 @@ CamOut_Bit :: enum u32 {
 
 tCamOutBit :: bit_set[CamOut_Bit;u32] // camera output type bitflags
 
-tSameFrame :: enum u32 {
+tSameFrame :: enum u8 {
 	NONE       = 0, // no alignment
 	BODY       = 1, // frame is same as body frame
 	INERTIA    = 2, // frame is same as inertial frame
@@ -586,14 +586,14 @@ tLogTopic :: enum u32 {
 } // log topic identifiers
 
 LogMessage :: struct {
-	level:     i32,      // mjtLogLevel
-	topic:     i32,      // mjtLogTopic (0 for error/warning/user)
-	subject:   [1024]i8, // message subject (one-liner, printf-formatted)
-	body:      cstring,  // message body (multi-line detail, or NULL)
-	func:      cstring,  // __func__ or NULL
-	file:      cstring,  // __FILE__ or NULL
-	line:      i32,      // __LINE__ or 0
-	timestamp: b8,       // prepend timestamp to output
+	level:     tLogLevel, // mjtLogLevel
+	topic:     tLogTopic, // mjtLogTopic (0 for error/warning/user)
+	subject:   [1024]i8,  // message subject (one-liner, printf-formatted)
+	body:      cstring,   // message body (multi-line detail, or NULL)
+	func:      cstring,   // __func__ or NULL
+	file:      cstring,   // __FILE__ or NULL
+	line:      i32,       // __LINE__ or 0
+	timestamp: b8,        // prepend timestamp to output
 } // structured log message
 
 LogConfig :: struct {

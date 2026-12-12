@@ -112,7 +112,7 @@ uiState :: struct {
 	userdata:    rawptr,    // pointer to user data (for callbacks)
 
 	// event type
-	type:        i32, // (type mjtEvent)
+	type:        tEvent, // (type mjtEvent)
 
 	// mouse buttons
 	left:        i32,     // is left button down
