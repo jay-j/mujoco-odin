@@ -598,15 +598,15 @@ foreign lib {
 
 	// Determine type of friction cone.
 	@(link_prefix = "mj_")
-	isPyramidal :: proc(m: ^Model) -> i32 ---
+	isPyramidal :: proc(m: ^Model) -> tCone ---
 
 	// Determine type of constraint Jacobian.
 	@(link_prefix = "mj_")
-	isSparse :: proc(m: ^Model) -> i32 ---
+	isSparse :: proc(m: ^Model) -> tJacobian ---
 
 	// Determine type of solver (PGS is dual, CG and Newton are primal).
 	@(link_prefix = "mj_")
-	isDual :: proc(m: ^Model) -> i32 ---
+	isDual :: proc(m: ^Model) -> tSolver ---
 
 	// Multiply dense or sparse constraint Jacobian by vector.
 	@(link_prefix = "mj_")
@@ -661,11 +661,11 @@ foreign lib {
 
 	// Get id of object with the specified mjtObj type and name; return -1 if id not found.
 	@(link_prefix = "mj_")
-	name2id :: proc(m: ^Model, type: i32, name: cstring) -> i32 ---
+	name2id :: proc(m: ^Model, type: tObj, name: cstring) -> i32 ---
 
 	// Get name of object with the specified mjtObj type and id; return NULL if name not found.
 	@(link_prefix = "mj_")
-	id2name :: proc(m: ^Model, type: i32, id: i32) -> cstring ---
+	id2name :: proc(m: ^Model, type: tObj, id: i32) -> cstring ---
 
 	// Get name of actuator input, determined by the actuator type and input signature;
 	// return NULL if the actuator type defines no input names.
@@ -697,11 +697,11 @@ foreign lib {
 
 	// Compute object 6D velocity (rot:lin) in object-centered frame, world/local orientation.
 	@(link_prefix = "mj_")
-	objectVelocity :: proc(m: ^Model, d: ^Data, objtype: i32, objid: i32, res: ^[6]f64, flg_local: i32) ---
+	objectVelocity :: proc(m: ^Model, d: ^Data, objtype: tObj, objid: i32, res: ^[6]f64, flg_local: i32) ---
 
 	// Compute object 6D acceleration (rot:lin) in object-centered frame, world/local orientation.
 	@(link_prefix = "mj_")
-	objectAcceleration :: proc(m: ^Model, d: ^Data, objtype: i32, objid: i32, res: ^[6]f64, flg_local: i32) ---
+	objectAcceleration :: proc(m: ^Model, d: ^Data, objtype: tObj, objid: i32, res: ^[6]f64, flg_local: i32) ---
 
 	// Return smallest signed distance between two geoms and optionally segment from geom1 to geom2.
 	// Nullable: fromto
@@ -866,12 +866,12 @@ foreign lib {
 
 	// Initialize given geom fields when not NULL, set the rest to their default values.
 	// Nullable: size, pos, mat, rgba
-	v_initGeom :: proc(geom: ^vGeom, type: i32, size: ^[3]f64, pos: ^[3]f64, mat: ^[9]f64, rgba: ^[4]f32) ---
+	v_initGeom :: proc(geom: ^vGeom, type: tGeom, size: ^[3]f64, pos: ^[3]f64, mat: ^[9]f64, rgba: ^[4]f32) ---
 
 	// Set (type, size, pos, mat) for connector-type geom between given points.
 	// Assume that mjv_initGeom was already called to set all other properties.
 	// Width of mjGEOM_LINE is denominated in pixels.
-	v_connector :: proc(geom: ^vGeom, type: i32, width: f64, from: ^[3]f64, to: ^[3]f64) ---
+	v_connector :: proc(geom: ^vGeom, type: tGeom, width: f64, from: ^[3]f64, to: ^[3]f64) ---
 
 	// Set default abstract scene.
 	v_defaultScene :: proc(scn: ^vScene) ---
@@ -883,7 +883,7 @@ foreign lib {
 	v_freeScene :: proc(scn: ^vScene) ---
 
 	// Update entire scene given model state.
-	v_updateScene :: proc(m: ^Model, d: ^Data, opt: ^vOption, pert: ^vPerturb, cam: ^vCamera, catmask: i32, scn: ^vScene) ---
+	v_updateScene :: proc(m: ^Model, d: ^Data, opt: ^vOption, pert: ^vPerturb, cam: ^vCamera, catmask: tCatBit, scn: ^vScene) ---
 
 	// Copy mjModel, skip large arrays not required for abstract visualization.
 	// Nullable: dest
@@ -1412,16 +1412,16 @@ foreign lib {
 	u_round :: proc(x: f64) -> i32 ---
 
 	// Convert type id (mjtObj) to type name.
-	u_type2Str :: proc(type: i32) -> cstring ---
+	u_type2Str :: proc(type: tObj) -> cstring ---
 
 	// Convert type name to type id (mjtObj).
-	u_str2Type :: proc(str: cstring) -> i32 ---
+	u_str2Type :: proc(str: cstring) -> tObj ---
 
 	// Return human readable number of bytes using standard letter suffix.
 	u_writeNumBytes :: proc(nbytes: c.size_t) -> cstring ---
 
 	// Construct a warning message given the warning type and info.
-	u_warningText :: proc(warning: i32, info: c.size_t) -> cstring ---
+	u_warningText :: proc(warning: tWarning, info: c.size_t) -> cstring ---
 
 	// Return 1 if nan or abs(x)>mjMAXVAL, 0 otherwise. Used by check functions.
 	u_isBad :: proc(x: f64) -> i32 ---

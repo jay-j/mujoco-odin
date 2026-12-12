@@ -302,15 +302,15 @@ foreign lib {
 
 // Rendering options for ambient occlusion.
 rfAmbientOcclusionOpts :: struct {
-	type:            i32, // type; scalable by default [mjrAmbientOcclusionType]
-	ssct_enable:     b8,  // whether or not to enable screen space cone tracing
-	strength:        f32, // ambient occlusion intensity [0, 1]; defaults to 1.0
-	power:           f32, // power/contrast; defaults to 0.3
-	quality:         i32, // overall quality [mjrQuality]
-	low_pass_filter: i32, // smoothness quality; defaults to medium [mjrQuality]
-	upsampling:      i32, // upsampling quality [mjrQuality]
-	radius:          f32, // radius in meters [0, ~10]; defaults to 1.0
-	bent_normals:    b8,  // enables bent normals
+	type:            rAmbientOcclusionType, // type; scalable by default [mjrAmbientOcclusionType]
+	ssct_enable:     b8,                    // whether or not to enable screen space cone tracing
+	strength:        f32,                   // ambient occlusion intensity [0, 1]; defaults to 1.0
+	power:           f32,                   // power/contrast; defaults to 0.3
+	quality:         rQuality,              // overall quality [mjrQuality]
+	low_pass_filter: rQuality,              // smoothness quality; defaults to medium [mjrQuality]
+	upsampling:      rQuality,              // upsampling quality [mjrQuality]
+	radius:          f32,                   // radius in meters [0, ~10]; defaults to 1.0
+	bent_normals:    b8,                    // enables bent normals
 }
 
 @(default_calling_convention = "c", link_prefix = "mj")
@@ -435,11 +435,11 @@ foreign lib {
 
 // Parameters for creating a texture (mjrfTexture).
 rfTextureConfig :: struct {
-	width:        i32, // texture width or num of bytes for compressed data (e.g. KTX)
-	height:       i32, // texture height or 0 for compressed data (e.g. KTX)
-	format:       i32, // pixel format (e.g. RGB8, RGBA8, KTX, etc.) [mjrPixelFormat]
-	color_space:  i32, // color space (e.g. LINEAR, sRGB, etc.) [mjrColorSpace]
-	sampler_type: i32, // texture sampler (e.g. 2D, cube, etc.) [mjrSamplerType]
+	width:        i32,          // texture width or num of bytes for compressed data (e.g. KTX)
+	height:       i32,          // texture height or 0 for compressed data (e.g. KTX)
+	format:       rPixelFormat, // pixel format (e.g. RGB8, RGBA8, KTX, etc.) [mjrPixelFormat]
+	color_space:  rColorSpace,  // color space (e.g. LINEAR, sRGB, etc.) [mjrColorSpace]
+	sampler_type: rSamplerType, // texture sampler (e.g. 2D, cube, etc.) [mjrSamplerType]
 }
 
 @(default_calling_convention = "c", link_prefix = "mj")
@@ -479,7 +479,7 @@ foreign lib {
 
 	// Returns the sampler type (mjrSamplerType) used by the texture.
 	// [returns: mjrSamplerType]
-	rf_getTextureSamplerType :: proc(texture: ^rfTexture) -> i32 ---
+	rf_getTextureSamplerType :: proc(texture: ^rfTexture) -> rSamplerType ---
 }
 
 MAX_VERTEX_ATTRIBUTES :: 16
@@ -491,8 +491,8 @@ rfMeshConfig :: struct {
 	num_attributes: i32,                  // number of defined attributes
 	attributes:     [16]rVertexAttribute, // per-vertex attribute information
 	interleaved:    b8,                   // true if vertex attributes are interleaved
-	index_type:     i32,                  // index data format (e.g. UINT16 or UINT32) [mjrIndexType]
-	primitive_type: i32,                  // index interpretation (e.g. TRIANGLES) [mjrMeshPrimitiveType]
+	index_type:     rIndexType,           // index data format (e.g. UINT16 or UINT32) [mjrIndexType]
+	primitive_type: rMeshPrimitiveType,   // index interpretation (e.g. TRIANGLES) [mjrMeshPrimitiveType]
 }
 
 @(default_calling_convention = "c", link_prefix = "mj")
@@ -569,7 +569,7 @@ foreign lib {
 
 // Parameters for creating a light (mjrfLight).
 rfLightParams :: struct {
-	type:                i32,        // type of light (e.g. spot, point, image, etc.) [mjrLightType]
+	type:                rLightType, // type of light (e.g. spot, point, image, etc.) [mjrLightType]
 	texture:             ^rfTexture, // texture; only for image lights
 	color:               [3]f32,     // RGB color
 	intensity:           f32,        // light intensity, in candela
@@ -624,7 +624,7 @@ foreign lib {
 	rf_setLightPose :: proc(light: ^rfLight, position: ^[3]f32, direction: ^[3]f32) ---
 
 	// Returns the type of the light (mjrLightType).
-	rf_getLightType :: proc(light: ^rfLight) -> i32 ---
+	rf_getLightType :: proc(light: ^rfLight) -> rLightType ---
 }
 
 // Material properties for a renderable (mjrfRenderable).
@@ -689,7 +689,7 @@ foreign lib {
 	// parameters (nstack, nslice, nquad) will have better performance as the internal mesh data can be
 	// shared across renderables.
 	// [type: mjtGeom]
-	rf_setRenderableGeomMesh :: proc(renderable: ^rfRenderable, type: i32, nstack: i32, nslice: i32, nquad: i32) ---
+	rf_setRenderableGeomMesh :: proc(renderable: ^rfRenderable, type: tGeom, nstack: i32, nslice: i32, nquad: i32) ---
 
 	// Sets the material properties and textures of the renderable.
 	rf_setRenderableMaterial :: proc(renderable: ^rfRenderable, material: ^rfMaterial) ---

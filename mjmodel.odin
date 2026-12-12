@@ -488,7 +488,7 @@ Model :: struct {
 	cam_fovy:              [^]f64,         // y field-of-view (ortho ? len : deg)      (ncam x 1)
 	cam_ipd:               [^]f64,         // inter-pupilary distance                  (ncam x 1)
 	cam_resolution:        [^]i32,         // resolution: pixels [width, height]       (ncam x 2)
-	cam_output:            [^]tCamOut,     // output types (mjtCamOut bit flags)       (ncam x 1)
+	cam_output:            [^]tCamOutBit,  // output types (mjtCamOut bit flags)       (ncam x 1)
 	cam_sensorsize:        [^]f32,         // sensor size: length [width, height]      (ncam x 2)
 	cam_intrinsic:         [^]f32,         // [focal length; principal point]          (ncam x 4)
 	cam_distortion:        [^]f32,         // lens distortion coefficients             (ncam x mjNDISTCOEF)
