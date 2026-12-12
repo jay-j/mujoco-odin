@@ -20,6 +20,10 @@ import "core:text/regex"
 main :: proc() {
 	context.logger = log.create_console_logger()
 
+	// As of MuJoCo 4.1.0, this is an empty file except for a conflicting
+	// definition of mjMINVAL :: 1E-15
+	libc.system(fmt.ctprintf("rm mjtnum.odin"))
+
 	filenames, glob_err := os.glob("*.odin")
 	if glob_err != nil {
 		log.fatalf("Could not get files in the directory: %v", glob_err)
@@ -40,6 +44,13 @@ main :: proc() {
 		file_str = convert_to_multipointer(file_str, &modified, context.temp_allocator)
 
 		file_str = convert_type_integers(file_str, &modified, context.temp_allocator)
+
+		if filename == "mujoco.odin" ||
+		   filename == "mjrfilament.odin" ||
+		   filename == "mjbatch.odin" {
+			log.warnf("running special conversion on mujoco.odin")
+			file_str = convert_foreign_blocks(file_str, &modified, context.temp_allocator)
+		}
 
 		if modified {
 			write_err := os.write_entire_file_from_string(filename, file_str)
@@ -108,7 +119,7 @@ convert_type_integers :: proc(
 ) {
 	// Match a line with the pattern of having a custom type suggested
 	file_str := file_str
-	rx, rx_err := regex.create("[\\] ][a-zA-Z0-9]*, \\/\\/.*\\(mjt[a-zA-Z]{3,20}\\)")
+	rx, rx_err := regex.create("[\\] ][a-zA-Z0-9]*, *\\/\\/.*\\(mjt[a-zA-Z]{3,20}.*\\)")
 	capture := regex.preallocate_capture()
 
 	revised: strings.Builder
@@ -138,8 +149,10 @@ convert_type_integers :: proc(
 				if type_loc_start == -1 && line[c] == '(' {
 					type_loc_start = c + 1 + 2 // skip the leading 'mj'
 				}
-				if type_loc_end == -1 && line[c] == ')' {
-					type_loc_end = c
+				if type_loc_start >= 0 {
+					if type_loc_end == -1 && (line[c] == ')' || line[c] == ' ') {
+						type_loc_end = c
+					}
 				}
 			}
 
@@ -165,3 +178,73 @@ convert_type_integers :: proc(
 	revised_str = strings.to_string(revised)
 	return
 }
+
+
+// Specific conversions for the mujoco file
+convert_foreign_blocks :: proc(
+	file_str: string,
+	modified: ^bool,
+	allocator := context.allocator,
+) -> (
+	revised_str: string,
+) {
+
+	file_str := file_str
+
+	revised: strings.Builder
+	strings.builder_init(&revised, allocator)
+
+	rx, rx_err := regex.create("[\\t ]+_[a-zA-Z0-9]{2,20} :: proc\\(")
+	capture := regex.preallocate_capture()
+
+	once_per_file: bool = false
+
+	nextline: for line in strings.split_lines_iterator(&file_str) {
+
+		// Just paste in a template for the header stuff, user will have to edit
+		// to get the versions to match
+		if !once_per_file && strings.contains(line, "default_calling_convention") {
+			strings.write_string(&revised, dll_import_statement)
+			strings.write_string(&revised, line)
+			once_per_file = true
+			continue
+		}
+
+		// if the format is [whitespace]_[letter], then
+		// emit a link prefix modifer and then the line but without the underscore
+		n, found := regex.match_with_preallocated_capture(rx, line, &capture)
+		if found {
+			strings.write_string(&revised, "@(link_prefix=\"mj_\")\n")
+
+			for c: int = 0; c < len(line); c += 1 {
+				if line[c] == '_' {
+					strings.write_string(&revised, line[c + 1:])
+					strings.write_string(&revised, "\n")
+					continue nextline
+				}
+			}
+		}
+
+		// If no special conditions were met, spit out the line as-is
+		strings.write_string(&revised, line)
+		strings.write_string(&revised, "\n")
+	}
+
+	modified^ = true
+	revised_str = strings.to_string(revised)
+
+	return
+}
+
+
+dll_import_statement: string : """
+
+when ODIN_OS == .Windows {
+	foreign import lib "mujoco.dll"
+} else when ODIN_OS == .Darwin {
+	foreign import lib "libmujoco.4.1.0.dylib"
+} else {
+	foreign import lib "libmujoco.so.4.1.0"
+}	
+
+"""

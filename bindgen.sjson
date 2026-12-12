@@ -1,11 +1,19 @@
 inputs = [
-	"mujoco"
+	"mujoco-4.1.0/include/mujoco"
 ]
 
-output_folder = "mujoco-odin"
+// Additional include paths to send into clang. While generating the bindings clang will look into
+// this path in search for included headers.
+//	"/media/data/Programs/mujoco/mujoco/include/"
+clang_include_paths = [
+	"mujoco-4.1.0/include/"
+]
+
+output_folder = "odin-bindings"
 
 // Remove this prefix from types names (structs, enums, etc)
 remove_type_prefix = "mj"
+remove_macro_prefix = "mj"
 
 // Leave the types intact to aid documentation searching
 force_ada_case_types = false
@@ -13,38 +21,18 @@ force_ada_case_types = false
 // Also removes the typedef'd
 remove_type_suffix = "_"
 
-// remove_function_prefix = "mjf"
+// The most common removal, a cleanup pass will be applied later.
+remove_function_prefix = "mj"
 
 // `package something` to put at top of each generated Odin binding file.
 package_name = "mujoco"
-
-// Additional include paths to send into clang. While generating the bindings clang will look into
-// this path in search for included headers.
-clang_include_paths = [
-	"mujoco",
-	"/media/data/Programs/mujoco/odin-bindings/mujoco_src"
-]
 
 rename = {
 	"mjtNum" = "f64",
 	"mjtSize" = "i64",
 	"mjtByte" = "b8",
+	"mjtBool" = "b8",
 }
-
-//	"mjsElement" = "Element",
-//	"mjsJoint" = "Joint",
-//	"mjsGeom" = "Geom",
-//	"mjsSite" = "Site",
-//	"mjsCamera" = "Camera",
-//	"mjsLight" = "Light",
-//	"mjsFlex" = "Flex",
-//	"mjsMesh" = "Mesh",
-//	"mjsMaterial" = "Material",
-//	"mjsPair" = "Pair",
-//	"mjsEquality" = "Equality",
-//	"mjsTendon" = "Tendon",
-//	"mjsActuator" = "Actuator",
-
 
 remove = [
     "mjtNum",
@@ -57,7 +45,20 @@ type_overrides = {
 }
 
 
+// tCtrlInput also has power-of-two values, but not converting it because
+// I don't think those are actually independent.
 bit_setify = {
-	"DisableBit"= "Disable_Bit"
-	"mjState_" = "State"
+	"mjtDisableBit"="Disable_Bit",
+	"mjtEnableBit"="Enable_Bit",
+	"mjtState"= "State_Bit",
+	"mjtCamOutBit"="CamOut_Bit",
+	"mjtPluginCapabilityBit"="PluginCapability_Bit",
 }
+
+// Many of the bit_set enums have a last entry containing the count that needs to be removed
+remove_enum_members = [
+	"mjNDISABLE",
+	"mjNENABLE",
+	"mjNSTATE",
+	"mjNCAMOUT",
+]

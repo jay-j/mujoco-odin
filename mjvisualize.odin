@@ -13,12 +13,12 @@
 // limitations under the License.
 package mujoco
 
-mjNGROUP        :: 6         // number of geom, site, joint, skin groups with visflags
-mjMAXLIGHT      :: 100       // maximum number of lights in a scene
-mjMAXOVERLAY    :: 500       // maximum number of characters in overlay text
-mjMAXLINE       :: 100       // maximum number of lines per plot
-mjMAXLINEPNT    :: 1001      // maximum number points per line
-mjMAXPLANEGRID  :: 200       // maximum number of grid divisions for plane
+NGROUP :: 6         // number of geom, site, joint, skin groups with visflags
+MAXLIGHT :: 100     // maximum number of lights in a scene
+MAXOVERLAY :: 500   // maximum number of characters in overlay text
+MAXLINE :: 100      // maximum number of lines per plot
+MAXLINEPNT :: 1001  // maximum number points per line
+MAXPLANEGRID :: 200 // maximum number of grid divisions for plane
 
 //---------------------------------- primitive types (mjt) -----------------------------------------
 tCatBit :: enum u32 {
@@ -30,13 +30,15 @@ tCatBit :: enum u32 {
 
 tMouse :: enum u32 {
 	NONE       = 0, // no action
-	ROTATE_V   = 1, // rotate, vertical plane
-	ROTATE_H   = 2, // rotate, horizontal plane
-	MOVE_V     = 3, // move, vertical plane
-	MOVE_H     = 4, // move, horizontal plane
-	ZOOM       = 5, // zoom
-	MOVE_V_REL = 6, // move, vertical plane, relative to target
-	MOVE_H_REL = 7, // move, horizontal plane, relative to target
+	ROTATE_V   = 1, // rotate (orbit) vertically
+	ROTATE_H   = 2, // rotate (orbit) horizontally
+	MOVE_V     = 3, // move along vertical plane
+	MOVE_H     = 4, // move along horizontal plane
+	ZOOM       = 5, // zoom (towards/away from lookat point)
+	MOVE_V_REL = 6, // move (truck, pedestal), vertical plane rel. to target
+	MOVE_H_REL = 7, // move (truck, dolly), horizontal plane rel. to target
+	TURN_V     = 8, // turn (tilt) vertically
+	TURN_H     = 9, // turn (pan) horizontally
 } // mouse interaction mode
 
 tPertBit :: enum u32 {
@@ -51,7 +53,7 @@ tCamera :: enum u32 {
 	USER     = 3, // user is responsible for setting OpenGL camera
 } // abstract camera type
 
-tLabel :: enum i32 {
+tLabel :: enum u32 {
 	LABEL_NONE         = 0,  // nothing
 	LABEL_BODY         = 1,  // body labels
 	LABEL_JOINT        = 2,  // joint labels
@@ -72,7 +74,7 @@ tLabel :: enum i32 {
 	NLABEL             = 17, // number of label types
 } // object labeling
 
-tFrame :: enum i32 {
+tFrame :: enum u32 {
 	FRAME_NONE    = 0, // no frames
 	FRAME_BODY    = 1, // body frames
 	FRAME_GEOM    = 2, // geom frames
@@ -120,21 +122,22 @@ tVisFlag :: enum u32 {
 } // flags enabling model element visualization
 
 tRndFlag :: enum u32 {
-	RND_SHADOW     = 0,  // shadows
-	RND_WIREFRAME  = 1,  // wireframe
-	RND_REFLECTION = 2,  // reflections
-	RND_ADDITIVE   = 3,  // additive transparency
-	RND_SKYBOX     = 4,  // skybox
-	RND_FOG        = 5,  // fog
-	RND_HAZE       = 6,  // haze
-	RND_DEPTH      = 7,  // depth
-	RND_SEGMENT    = 8,  // segmentation with random color
-	RND_IDCOLOR    = 9,  // segmentation with segid+1 color
-	RND_CULL_FACE  = 10, // cull backward faces
-	NRNDFLAG       = 11, // number of rendering flags
+	RND_SHADOW          = 0,  // shadows
+	RND_WIREFRAME       = 1,  // wireframe
+	RND_REFLECTION      = 2,  // reflections
+	RND_ADDITIVE        = 3,  // additive transparency
+	RND_SKYBOX          = 4,  // skybox
+	RND_FOG             = 5,  // fog
+	RND_HAZE            = 6,  // haze
+	RND_DEPTH           = 7,  // depth
+	RND_SEGMENT         = 8,  // segmentation with random color
+	RND_IDCOLOR         = 9,  // segmentation with segid+1 color
+	RND_CULL_FACE       = 10, // cull backward faces
+	RND_POST_PROCESSING = 11, // post-processing (e.g. color grading, bloom, etc.)
+	NRNDFLAG            = 12, // number of rendering flags
 } // flags enabling rendering effects
 
-tStereo :: enum i32 {
+tStereo :: enum u32 {
 	NONE         = 0, // no stereo; use left eye only
 	QUADBUFFERED = 1, // quad buffered; revert to side-by-side if no hardware support
 	SIDEBYSIDE   = 2, // side-by-side
@@ -142,42 +145,42 @@ tStereo :: enum i32 {
 
 //---------------------------------- mjvPerturb ----------------------------------------------------
 vPerturb :: struct {
-	select:     i32,    // selected body id; non-positive: none
-	flexselect: i32,    // selected flex id; negative: none
-	skinselect: i32,    // selected skin id; negative: none
-	active:     i32,    // perturbation bitmask (mjtPertBit)
-	active2:    i32,    // secondary perturbation bitmask (mjtPertBit)
-	refpos:     [3]f64, // reference position for selected object
-	refquat:    [4]f64, // reference orientation for selected object
-	refselpos:  [3]f64, // reference position for selection point
-	localpos:   [3]f64, // selection point in object coordinates
-	localmass:  f64,    // spatial inertia at selection point
-	scale:      f64,    // relative mouse motion-to-space scaling (set by initPerturb)
+	select:     i32,      // selected body id; non-positive: none
+	flexselect: i32,      // selected flex id; negative: none
+	skinselect: i32,      // selected skin id; negative: none
+	active:     tPertBit, // perturbation bitmask (mjtPertBit)
+	active2:    tPertBit, // secondary perturbation bitmask (mjtPertBit)
+	refpos:     [3]f64,   // reference position for selected object
+	refquat:    [4]f64,   // reference orientation for selected object
+	refselpos:  [3]f64,   // reference position for selection point
+	localpos:   [3]f64,   // selection point in object coordinates
+	localmass:  f64,      // spatial inertia at selection point
+	scale:      f64,      // relative mouse motion-to-space scaling (set by initPerturb)
 } // object selection and perturbation
 
 //---------------------------------- mjvCamera -----------------------------------------------------
 vCamera :: struct {
 	// type and ids
-	type:        tCamera, // camera type (mjtCamera)
-	fixedcamid:  i32, // fixed camera id
-	trackbodyid: i32, // body id to track
+	type:         tCamera, // camera type (mjtCamera)
+	fixedcamid:   i32,     // fixed camera id
+	trackbodyid:  i32,     // body id to track
 
 	// abstract camera pose specification
-	lookat:    [3]f64, // lookat point
-	distance:  f64,    // distance to lookat point or tracked body
-	azimuth:   f64,    // camera azimuth (deg)
-	elevation: f64,    // camera elevation (deg)
+	lookat:       [3]f64, // lookat point
+	distance:     f64,    // distance to lookat point or tracked body
+	azimuth:      f64,    // camera azimuth (deg)
+	elevation:    f64,    // camera elevation (deg)
 
 	// orthographic / perspective
-	orthographic: tProjection, // 0: perspective; 1: orthographic
+	orthographic: i32, // 0: perspective; 1: orthographic
 } // abstract camera
 
 //---------------------------------- mjvGLCamera ---------------------------------------------------
 vGLCamera :: struct {
 	// camera frame
-	pos:     [3]f32, // position
-	forward: [3]f32, // forward direction
-	up:      [3]f32, // up direction
+	pos:            [3]f32, // position
+	forward:        [3]f32, // forward direction
+	up:             [3]f32, // up direction
 
 	// camera projection
 	frustum_center: f32, // hor. center (left,right set to match aspect)
@@ -187,26 +190,32 @@ vGLCamera :: struct {
 	frustum_near:   f32, // near
 	frustum_far:    f32, // far
 
-	// orthographic / perspective
-	orthographic: i32, // 0: perspective; 1: orthographic
+	// projection and lens distortion; the frustum bounds distorted normalized image coordinates
+	orthographic:   i32,         // 0: perspective/fisheye; 1: orthographic
+	projection:     tProjection, // camera projection (mjtProjection)
+	distortion:     [8]f32,      // lens distortion coefficients
 } // OpenGL camera
 
 //---------------------------------- mjvGeom -------------------------------------------------------
 vGeom :: struct {
 	// type info
-	type:     tGeom, // geom type (mjtGeom)
-	dataid:   i32, // mesh, hfield or plane id; -1: none; mesh: 2*id or 2*id+1 (hull)
-	objtype:  i32, // mujoco object type; mjOBJ_UNKNOWN for decor
-	objid:    i32, // mujoco object id; -1 for decor
-	category: i32, // visual category
-	matid:    i32, // material id; -1: no textured material
-	texcoord: i32, // mesh or flex geom has texture coordinates
-	segid:    i32, // segmentation id; -1: not shown
+	type:        tGeom, // geom type (mjtGeom)
+	dataid:      i32,   // mesh, hfield or plane id; -1: none; mesh: 2*id or 2*id+1 (hull);
+
+	// multi-material flex: material slice index
+	objtype:     i32, // mujoco object type; mjOBJ_UNKNOWN for decor
+	objid:       i32, // mujoco object id; -1 for decor
+	category:    i32, // visual category
+	matid:       i32, // material id; -1: no textured material
+	texid:       i32, // texture id; -1: none
+	texuniform:  i32, // uniform cube mapping
+	texcoord:    i32, // mesh or flex geom has texture coordinates
+	segid:       i32, // segmentation id; -1: not shown
 
 	// spatial transform
-	size: [3]f32, // size parameters
-	pos:  [3]f32, // Cartesian position
-	mat:  [9]f32, // Cartesian orientation
+	size:        [3]f32, // size parameters; multi-material flex: (radius, face offset, face count)
+	pos:         [3]f32, // Cartesian position
+	mat:         [9]f32, // Cartesian orientation
 
 	// material properties
 	rgba:        [4]f32,  // color and transparency
@@ -214,6 +223,8 @@ vGeom :: struct {
 	specular:    f32,     // specular coef
 	shininess:   f32,     // shininess coef
 	reflectance: f32,     // reflectance coef
+	texrepeat:   [2]f32,  // texture repetition for 2d mapping
+	castshadow:  b8,      // does geom cast shadows
 	label:       [100]i8, // text label
 
 	// transparency rendering (set internally)
@@ -224,28 +235,29 @@ vGeom :: struct {
 
 //---------------------------------- mjvLight ------------------------------------------------------
 vLight :: struct {
-	id:          i32,    // light id, -1 for headlight
-	pos:         [3]f32, // position rel. to body frame
-	dir:         [3]f32, // direction rel. to body frame
-	type:        tLightType,    // type (mjtLightType)
-	texid:       i32,    // texture id for image lights
-	attenuation: [3]f32, // OpenGL attenuation (quadratic model)
-	cutoff:      f32,    // OpenGL cutoff
-	exponent:    f32,    // OpenGL exponent
-	ambient:     [3]f32, // ambient rgb (alpha=1)
-	diffuse:     [3]f32, // diffuse rgb (alpha=1)
-	specular:    [3]f32, // specular rgb (alpha=1)
-	headlight:   b8,     // headlight
-	castshadow:  b8,     // does light cast shadows
-	bulbradius:  f32,    // bulb radius for soft shadows
-	intensity:   f32,    // intensity, in candelas
-	range:       f32,    // range of effectiveness
+	id:          i32,        // light id, -1 for headlight
+	pos:         [3]f32,     // position rel. to body frame
+	dir:         [3]f32,     // direction rel. to body frame
+	type:        tLightType, // type (mjtLightType)
+	texid:       i32,        // texture id for image lights
+	attenuation: [3]f32,     // OpenGL attenuation (quadratic model)
+	cutoff:      f32,        // OpenGL cutoff
+	exponent:    f32,        // OpenGL exponent
+	ambient:     [3]f32,     // ambient rgb (alpha=1)
+	diffuse:     [3]f32,     // diffuse rgb (alpha=1)
+	specular:    [3]f32,     // specular rgb (alpha=1)
+	headlight:   b8,         // headlight
+	castshadow:  b8,         // does light cast shadows
+	bulbradius:  f32,        // bulb radius for soft shadows
+	intensity:   f32,        // intensity, in candelas
+	range:       f32,        // range of effectiveness
+	softness:    f32,        // spotlight edge softness
 } // OpenGL light
 
 //---------------------------------- mjvOption -----------------------------------------------------
 vOption :: struct {
-	label:         tLabel,    // what objects to label (mjtLabel)
-	frame:         tFrame,    // which frame to show (mjtFrame)
+	label:         tLabel, // what objects to label (mjtLabel)
+	frame:         tFrame, // which frame to show (mjtFrame)
 	geomgroup:     [6]b8,  // geom visualization by group
 	sitegroup:     [6]b8,  // site visualization by group
 	jointgroup:    [6]b8,  // joint visualization by group
@@ -256,49 +268,50 @@ vOption :: struct {
 	flags:         [31]b8, // visualization flags (indexed by mjtVisFlag)
 	bvh_depth:     i32,    // depth of the bounding volume hierarchy to be visualized
 	flex_layer:    i32,    // element layer to be visualized for 3D flex
+	offset:        [3]f32, // offset added to rendered positions
 } // abstract visualization options
 
 //---------------------------------- mjvScene ------------------------------------------------------
 vScene :: struct {
 	// abstract geoms
-	maxgeom:   i32,    // size of allocated geom buffer
-	ngeom:     i32,    // number of geoms currently in buffer
-	geoms:     ^vGeom, // buffer for geoms (ngeom)
-	geomorder: ^i32,   // buffer for ordering geoms by distance to camera (ngeom)
+	maxgeom:         i32,    // size of allocated geom buffer
+	ngeom:           i32,    // number of geoms currently in buffer
+	geoms:           ^vGeom, // buffer for geoms (ngeom)
+	geomorder:       ^i32,   // buffer for ordering geoms by distance to camera (ngeom)
 
 	// flex data
-	nflex:        i32,  // number of flexes
-	flexedgeadr:  ^i32, // address of flex edges (nflex)
-	flexedgenum:  ^i32, // number of edges in flex (nflex)
-	flexvertadr:  ^i32, // address of flex vertices (nflex)
-	flexvertnum:  ^i32, // number of vertices in flex (nflex)
-	flexfaceadr:  ^i32, // address of flex faces (nflex)
-	flexfacenum:  ^i32, // number of flex faces allocated (nflex)
-	flexfaceused: ^i32, // number of flex faces currently in use (nflex)
-	flexedge:     ^i32, // flex edge data (2*nflexedge)
-	flexvert:     ^f32, // flex vertices (3*nflexvert)
-	flexface:     ^f32, // flex faces vertices (9*sum(flexfacenum))
-	flexnormal:   ^f32, // flex face normals (9*sum(flexfacenum))
-	flextexcoord: ^f32, // flex face texture coordinates (6*sum(flexfacenum))
-	flexvertopt:  b8,   // copy of mjVIS_FLEXVERT mjvOption flag
-	flexedgeopt:  b8,   // copy of mjVIS_FLEXEDGE mjvOption flag
-	flexfaceopt:  b8,   // copy of mjVIS_FLEXFACE mjvOption flag
-	flexskinopt:  b8,   // copy of mjVIS_FLEXSKIN mjvOption flag
+	nflex:           i32,  // number of flexes
+	flexedgeadr:     ^i32, // address of flex edges (nflex)
+	flexedgenum:     ^i32, // number of edges in flex (nflex)
+	flexvertadr:     ^i32, // address of flex vertices (nflex)
+	flexvertnum:     ^i32, // number of vertices in flex (nflex)
+	flexfaceadr:     ^i32, // address of flex faces (nflex)
+	flexfacenum:     ^i32, // number of flex faces allocated (nflex)
+	flexfaceused:    ^i32, // number of flex faces currently in use (nflex)
+	flexedge:        ^i32, // flex edge data (2*nflexedge)
+	flexvert:        ^f32, // flex vertices (3*nflexvert)
+	flexface:        ^f32, // flex faces vertices (9*sum(flexfacenum))
+	flexnormal:      ^f32, // flex face normals (9*sum(flexfacenum))
+	flextexcoord:    ^f32, // flex face texture coordinates (6*sum(flexfacenum))
+	flexvertopt:     b8,   // copy of mjVIS_FLEXVERT mjvOption flag
+	flexedgeopt:     b8,   // copy of mjVIS_FLEXEDGE mjvOption flag
+	flexfaceopt:     b8,   // copy of mjVIS_FLEXFACE mjvOption flag
+	flexskinopt:     b8,   // copy of mjVIS_FLEXSKIN mjvOption flag
 
 	// skin data
-	nskin:       i32,  // number of skins
-	skinfacenum: ^i32, // number of faces in skin (nskin)
-	skinvertadr: ^i32, // address of skin vertices (nskin)
-	skinvertnum: ^i32, // number of vertices in skin (nskin)
-	skinvert:    ^f32, // skin vertex data (3*nskinvert)
-	skinnormal:  ^f32, // skin normal data (3*nskinvert)
+	nskin:           i32,  // number of skins
+	skinfacenum:     ^i32, // number of faces in skin (nskin)
+	skinvertadr:     ^i32, // address of skin vertices (nskin)
+	skinvertnum:     ^i32, // number of vertices in skin (nskin)
+	skinvert:        ^f32, // skin vertex data (3*nskinvert)
+	skinnormal:      ^f32, // skin normal data (3*nskinvert)
 
 	// OpenGL lights
-	nlight: i32,         // number of lights currently in buffer
-	lights: [100]vLight, // buffer for lights (nlight)
+	nlight:          i32,         // number of lights currently in buffer
+	lights:          [100]vLight, // buffer for lights (nlight)
 
 	// OpenGL cameras
-	camera: [2]vGLCamera, // left and right camera
+	camera:          [2]vGLCamera, // left and right camera
 
 	// OpenGL model transformation
 	enabletransform: b8,     // enable model transformation
@@ -307,15 +320,15 @@ vScene :: struct {
 	scale:           f32,    // model scaling
 
 	// OpenGL rendering effects
-	stereo: tStereo,    // stereoscopic rendering (mjtStereo)
-	flags:  [11]b8, // rendering flags (indexed by mjtRndFlag)
+	stereo:          tStereo, // stereoscopic rendering (mjtStereo)
+	flags:           [12]b8,  // rendering flags (indexed by mjtRndFlag)
 
 	// framing
-	framewidth: i32,    // frame pixel width; 0: disable framing
-	framergb:   [3]f32, // frame color
+	framewidth:      i32,    // frame pixel width; 0: disable framing
+	framergb:        [3]f32, // frame color
 
 	// geom buffer status
-	status: i32, // 0: ok, 1: geoms exhausted, warning issued
+	status:          i32, // 0: ok, 1: geoms exhausted, warning issued
 } // abstract scene passed to OpenGL renderer
 
 //---------------------------------- mjvFigure -----------------------------------------------------
@@ -329,40 +342,39 @@ vFigure :: struct {
 	flg_symmetric: i32,    // symmetric y-axis
 
 	// style settings
-	linewidth:  f32,         // line width
-	gridwidth:  f32,         // grid line width
-	gridsize:   [2]i32,      // number of grid points in (x,y)
-	gridrgb:    [3]f32,      // grid line rgb
-	figurergba: [4]f32,      // figure color and alpha
-	panergba:   [4]f32,      // pane color and alpha
-	legendrgba: [4]f32,      // legend color and alpha
-	textrgb:    [3]f32,      // text color
-	linergb:    [100][3]f32, // line colors
-	range:      [2][2]f32,   // axis ranges; (min>=max) automatic
-	xformat:    [20]i8,      // x-tick label format for sprintf
-	yformat:    [20]i8,      // y-tick label format for sprintf
-	minwidth:   [20]i8,      // string used to determine min y-tick width
+	linewidth:     f32,         // line width
+	gridwidth:     f32,         // grid line width
+	gridsize:      [2]i32,      // number of grid points in (x,y)
+	gridrgb:       [3]f32,      // grid line rgb
+	figurergba:    [4]f32,      // figure color and alpha
+	panergba:      [4]f32,      // pane color and alpha
+	legendrgba:    [4]f32,      // legend color and alpha
+	textrgb:       [3]f32,      // text color
+	linergb:       [100][3]f32, // line colors
+	range:         [2][2]f32,   // axis ranges; (min>=max) automatic
+	xformat:       [20]i8,      // x-tick label format for sprintf
+	yformat:       [20]i8,      // y-tick label format for sprintf
+	minwidth:      [20]i8,      // string used to determine min y-tick width
 
 	// text labels
-	title:    [1000]i8,     // figure title; subplots separated with 2+ spaces
-	xlabel:   [100]i8,      // x-axis label
-	linename: [100][100]i8, // line names for legend
+	title:         [1000]i8,     // figure title; subplots separated with 2+ spaces
+	xlabel:        [100]i8,      // x-axis label
+	linename:      [100][100]i8, // line names for legend
 
 	// dynamic settings
-	legendoffset: i32,    // number of lines to offset legend
-	subplot:      i32,    // selected subplot (for title rendering)
-	highlight:    [2]i32, // if point is in legend rect, highlight line
-	highlightid:  i32,    // if id>=0 and no point, highlight id
-	selection:    f32,    // selection line x-value
+	legendoffset:  i32,    // number of lines to offset legend
+	subplot:       i32,    // selected subplot (for title rendering)
+	highlight:     [2]i32, // if point is in legend rect, highlight line
+	highlightid:   i32,    // if id>=0 and no point, highlight id
+	selection:     f32,    // selection line x-value
 
 	// line data
-	linepnt:  [100]i32,       // number of points in line; (0) disable
-	linedata: [100][2002]f32, // line data (x,y)
+	linepnt:       [100]i32,       // number of points in line; (0) disable
+	linedata:      [100][2002]f32, // line data (x,y)
 
 	// output from renderer
-	xaxispixel: [2]i32, // range of x-axis in pixels
-	yaxispixel: [2]i32, // range of y-axis in pixels
-	xaxisdata:  [2]f32, // range of x-axis in data units
-	yaxisdata:  [2]f32, // range of y-axis in data units
+	xaxispixel:    [2]i32, // range of x-axis in pixels
+	yaxispixel:    [2]i32, // range of y-axis in pixels
+	xaxisdata:     [2]f32, // range of x-axis in data units
+	yaxisdata:     [2]f32, // range of y-axis in data units
 } // abstract 2D figure passed to OpenGL renderer
-

@@ -30,7 +30,7 @@ ThreadPool :: struct {
 }
 
 Task :: struct {
-	func:   fTask, // pointer to the function that implements the task
+	func:   fTask,  // pointer to the function that implements the task
 	args:   rawptr, // arguments to func
-	status: i32, // status of the task
+	status: i32,    // status of the task
 } // a task that can be executed by a thread pool.

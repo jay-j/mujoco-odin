@@ -15,124 +15,36 @@ package mujoco
 
 import "core:c"
 
-//---------------------------------- primitive types (mjt) -----------------------------------------
-tState :: enum u32 {
-	STATE_TIME         = 0, // time
-	STATE_QPOS         = 1, // position
-	STATE_QVEL         = 2, // velocity
-	STATE_ACT          = 3, // actuator activation
-	STATE_HISTORY      = 4, // history buffers (control, sensor)
-	STATE_WARMSTART    = 5, // acceleration used for warmstart
-	STATE_CTRL         = 6, // control
-	STATE_QFRC_APPLIED = 7, // applied generalized force
-	STATE_XFRC_APPLIED = 8, // applied Cartesian force/torque
-	STATE_EQ_ACTIVE    = 9, // enable/disable constraints
-	STATE_MOCAP_POS    = 10, // positions of mocap bodies
-	STATE_MOCAP_QUAT   = 11, // orientations of mocap bodies
-	STATE_USERDATA     = 12, // user data
-	STATE_PLUGIN       = 13, // plugin state
-} // state elements
-State :: distinct bit_set[tState;u32]
+//------------------------------------- Contact ----------------------------------------------------
+PreContact :: struct {
+	dist:    f64,
+	pos:     [3]f64,
+	normal:  [3]f64, // contact normal of the collision
+	tangent: [3]f64, // first tangent direction
+} // contact parameters set by narrowphase collision functions
 
-// convenience values for commonly used state specifications
-State_Physics ::
-	State{.STATE_QPOS} | State{.STATE_QVEL} | State{.STATE_ACT} | State{.STATE_HISTORY}
-State_FullPhysics :: State{.STATE_TIME} | State{.STATE_PLUGIN} | State_Physics
-State_User ::
-	State{.STATE_CTRL} |
-	State{.STATE_QFRC_APPLIED} |
-	State{.STATE_XFRC_APPLIED} |
-	State{.STATE_EQ_ACTIVE} |
-	State{.STATE_MOCAP_POS} |
-	State{.STATE_MOCAP_QUAT} |
-	State{.STATE_USERDATA}
-State_Integration :: State_FullPhysics | State_User | State{.STATE_WARMSTART}
-
-
-tConstraint :: enum i32 {
-	EQUALITY             = 0, // equality constraint
-	FRICTION_DOF         = 1, // dof friction
-	FRICTION_TENDON      = 2, // tendon friction
-	LIMIT_JOINT          = 3, // joint limit
-	LIMIT_TENDON         = 4, // tendon limit
-	CONTACT_FRICTIONLESS = 5, // frictionless contact
-	CONTACT_PYRAMIDAL    = 6, // frictional contact, pyramidal friction cone
-	CONTACT_ELLIPTIC     = 7, // frictional contact, elliptic friction cone
-} // type of constraint
-
-tConstraintState :: enum i32 {
-	SATISFIED = 0, // constraint satisfied, zero cost (limit, contact)
-	QUADRATIC = 1, // quadratic cost (equality, friction, limit, contact)
-	LINEARNEG = 2, // linear cost, negative side (friction)
-	LINEARPOS = 3, // linear cost, positive side (friction)
-	CONE      = 4, // squared distance to cone cost (elliptic contact)
-} // constraint state
-
-tWarning :: enum u32 {
-	WARN_INERTIA     = 0, // (near) singular inertia matrix
-	WARN_CONTACTFULL = 1, // too many contacts in contact list
-	WARN_CNSTRFULL   = 2, // too many constraints
-	WARN_BADQPOS     = 3, // bad number in qpos
-	WARN_BADQVEL     = 4, // bad number in qvel
-	WARN_BADQACC     = 5, // bad number in qacc
-	WARN_BADCTRL     = 6, // bad number in ctrl
-	NWARNING         = 7, // number of warnings
-} // warning types
-
-tTimer :: enum u32 {
-	// main api
-	TIMER_STEP           = 0, // step
-	TIMER_FORWARD        = 1, // forward
-	TIMER_INVERSE        = 2, // inverse
-
-	// breakdown of step/forward
-	TIMER_POSITION       = 3, // fwdPosition
-	TIMER_VELOCITY       = 4, // fwdVelocity
-	TIMER_ACTUATION      = 5, // fwdActuation
-	TIMER_CONSTRAINT     = 6, // fwdConstraint
-	TIMER_ADVANCE        = 7, // mj_Euler, mj_implicit
-
-	// breakdown of fwdPosition
-	TIMER_POS_KINEMATICS = 8, // kinematics, com, tendon, transmission
-	TIMER_POS_INERTIA    = 9, // inertia computations
-	TIMER_POS_COLLISION  = 10, // collision detection
-	TIMER_POS_MAKE       = 11, // make constraints
-	TIMER_POS_PROJECT    = 12, // project constraints
-
-	// breakdown of mj_collision
-	TIMER_COL_BROAD      = 13, // broadphase
-	TIMER_COL_NARROW     = 14, // narrowphase
-	NTIMER               = 15, // number of timers
-} // internal timers
-
-tSleepState :: enum i32 {
-	STATIC = -1, // object is static
-	ASLEEP = 0, // object is asleep
-	AWAKE  = 1, // object is awake
-} // sleep state of an object
-
-//---------------------------------- mjContact -----------------------------------------------------
 Contact :: struct {
-	// contact parameters set by near-phase collision function
-	dist:           f64, // distance between nearest points; neg: penetration
+	// contact parameters set by narrowphase collision function
+	dist:           f64,    // distance between nearest points; neg: penetration
 	pos:            [3]f64, // position of contact point: midpoint between geoms
 	frame:          [9]f64, // normal is in [0-2], points from geom[0] to geom[1]
 
 	// contact parameters set by mj_collideGeoms
-	includemargin:  f64, // include if dist<includemargin=margin-gap
+	includemargin:  f64,    // margin for force generation
 	friction:       [5]f64, // tangent1, 2, spin, roll1, 2
 	solref:         [2]f64, // constraint solver reference, normal direction
 	solreffriction: [2]f64, // constraint solver reference, friction directions
 	solimp:         [5]f64, // constraint solver impedance
+	adhesion:       f64,    // adhesive force along the contact normal
+	surfacevel:     [3]f64, // surface velocity (geom[1] - geom[0]): tangent1, 2, spin
 
 	// internal storage used by solver
 	mu:             f64, // friction of regularized cone, set by mj_makeConstraint
-	H:              [36]f64, // cone Hessian, set by mj_constraintUpdate
 
 	// contact descriptors set by mj_collideXXX
-	dim:            i32, // contact space dimensionality: 1, 3, 4 or 6
-	geom1:          i32, // id of geom 1; deprecated, use geom[0]
-	geom2:          i32, // id of geom 2; deprecated, use geom[1]
+	dim:            i32,    // contact space dimensionality: 1, 3, 4 or 6
+	geom1:          i32,    // id of geom 1; deprecated, use geom[0]
+	geom2:          i32,    // id of geom 2; deprecated, use geom[1]
 	geom:           [2]i32, // geom ids; -1 for flex
 	flex:           [2]i32, // flex ids; -1 for geom
 	elem:           [2]i32, // element ids; -1 for geom or flex vertex
@@ -157,7 +69,7 @@ TimerStat :: struct {
 } // timer statistics
 
 SolverStat :: struct {
-	improvement: f64, // cost reduction, scaled by 1/trace(M(qpos0))
+	improvement: f64, // cost reduction, scaled by 1/trace(M)
 	gradient:    f64, // gradient norm (primal only, scaled)
 	lineslope:   f64, // slope in linesearch
 	nactive:     i32, // number of active constraints
@@ -180,22 +92,25 @@ Data :: struct {
 	// arena pointer
 	parena:             c.size_t, // first available byte in arena
 
+	// threading
+	threadpool:         c.uintptr_t, // thread pool pointer
+	threadlock:         b8,          // disable stack freeing during threaded execution
+
 	// memory utilization statistics
 	maxuse_stack:       i64, // maximum stack allocation in bytes (mutable)
-	maxuse_threadstack: [128]i64, // maximum stack allocation per thread in bytes
 	maxuse_arena:       i64, // maximum arena allocation in bytes
 	maxuse_con:         i32, // maximum number of contacts
 	maxuse_efc:         i32, // maximum number of scalar constraints
 
 	// solver statistics
 	solver:             [4000]SolverStat, // solver statistics per island, per iteration
-	solver_niter:       [20]i32, // number of solver iterations, per island
-	solver_nnz:         [20]i32, // number of nonzeros in Hessian or efc_AR, per island
-	solver_fwdinv:      [2]f64, // forward-inverse comparison: qfrc, efc
+	solver_niter:       [20]i32,          // number of solver iterations, per island
+	solver_nnz:         [20]i32,          // number of nonzeros in solver matrix, per island
+	solver_fwdinv:      [2]f64,           // forward-inverse comparison: qfrc, efc
 
 	// diagnostics
 	warning:            [7]WarningStat, // warning statistics (mutable)
-	timer:              [15]TimerStat, // timer statistics
+	timer:              [15]TimerStat,  // timer statistics
 
 	// variable sizes
 	ncon:               i32, // number of detected contacts
@@ -204,6 +119,19 @@ Data :: struct {
 	nl:                 i32, // number of limit constraints
 	nefc:               i32, // number of constraints
 	nJ:                 i32, // number of non-zeros in constraint Jacobian
+
+	// effective metric: per-step activity flag and sizes, set by mj_effBuild
+	efm_active:         i32, // effective metric M+K: 0 off, 1 on, 2 on with general flex CSR
+	nefmK:              i32, // number of non-zeros in effective-stiffness CSR
+	nefmcon:            i32, // packed length of the contact rank-1 rows
+	nefmconK:           i32, // size of efm_conK (packed aggregated contact CSR)
+	nefmT:              i32, // number of tendons with terms in the metric
+	nefmA:              i32, // number of actuators with terms in the metric
+	nefmdof:            i32, // number of covered vertex triples in the effective metric
+	nefmL:              i32, // size of efm_L (packed Cholesky factor or island lists)
+
+	// variable sizes, continued
+	nY:                 i32, // number of non-zeros in constraint inverse inertia square root
 	nA:                 i32, // number of non-zeros in constraint inverse inertia matrix
 	nisland:            i32, // number of detected constraint islands
 	nidof:              i32, // number of dofs in all islands
@@ -219,7 +147,7 @@ Data :: struct {
 	flg_rnepost:        b8, // has mj_rnePostConstraint been called
 
 	// global properties
-	time:               f64, // simulation time
+	time:               f64,    // simulation time
 	energy:             [2]f64, // potential, kinetic energy
 
 	//-------------------- end of info header
@@ -235,6 +163,7 @@ Data :: struct {
 	qvel:               [^]f64, // velocity                                         (nv x 1)
 	act:                [^]f64, // actuator activation                              (na x 1)
 	history:            [^]f64, // history buffer                                   (nhistory x 1)
+	plastic:            [^]f64, // plastic state                                    (nplastic x 1)
 	qacc_warmstart:     [^]f64, // acceleration used for warmstart                  (nv x 1)
 	plugin_state:       [^]f64, // plugin state                                     (npluginstate x 1)
 
@@ -242,7 +171,7 @@ Data :: struct {
 	ctrl:               [^]f64, // control                                          (nu x 1)
 	qfrc_applied:       [^]f64, // applied generalized force                        (nv x 1)
 	xfrc_applied:       [^]f64, // applied Cartesian force/torque                   (nbody x 6)
-	eq_active:          [^]b8, // enable/disable constraints                       (neq x 1)
+	eq_active:          [^]b8,  // enable/disable constraints                       (neq x 1)
 
 	// mocap data
 	mocap_pos:          [^]f64, // positions of mocap bodies                        (nmocap x 3)
@@ -262,7 +191,7 @@ Data :: struct {
 	tree_asleep:        [^]i32, // <0: awake; >=0: index cycle of sleeping trees    (ntree x 1)
 
 	// plugins
-	plugin:             [^]i32, // copy of m->plugin, required for deletion         (nplugin x 1)
+	plugin:             [^]i32,         // copy of m->plugin, required for deletion         (nplugin x 1)
 	plugin_data:        [^]c.uintptr_t, // pointer to plugin-managed data structure         (nplugin x 1)
 
 	//-------------------- POSITION dependent
@@ -272,12 +201,15 @@ Data :: struct {
 	xquat:              [^]f64, // Cartesian orientation of body frame              (nbody x 4)
 	xmat:               [^]f64, // Cartesian orientation of body frame              (nbody x 9)
 	xipos:              [^]f64, // Cartesian position of body com                   (nbody x 3)
+	xiquat:             [^]f64, // Cartesian orientation of body inertia            (nbody x 4)
 	ximat:              [^]f64, // Cartesian orientation of body inertia            (nbody x 9)
 	xanchor:            [^]f64, // Cartesian position of joint anchor               (njnt x 3)
 	xaxis:              [^]f64, // Cartesian joint axis                             (njnt x 3)
 	geom_xpos:          [^]f64, // Cartesian geom position                          (ngeom x 3)
+	geom_xquat:         [^]f64, // Cartesian geom orientation                       (ngeom x 4)
 	geom_xmat:          [^]f64, // Cartesian geom orientation                       (ngeom x 9)
 	site_xpos:          [^]f64, // Cartesian site position                          (nsite x 3)
+	site_xquat:         [^]f64, // Cartesian site orientation                       (nsite x 4)
 	site_xmat:          [^]f64, // Cartesian site orientation                       (nsite x 9)
 	cam_xpos:           [^]f64, // Cartesian camera position                        (ncam x 3)
 	cam_xmat:           [^]f64, // Cartesian camera orientation                     (ncam x 9)
@@ -290,13 +222,19 @@ Data :: struct {
 	cinert:             [^]f64, // com-based body inertia and mass                  (nbody x 10)
 
 	// computed by mj_fwdPosition/mj_flex
-	flexvert_xpos:      [^]f64, // Cartesian flex vertex positions                  (nflexvert x 3)
-	flexelem_aabb:      [^]f64, // flex element bounding boxes (center, size)       (nflexelem x 6)
-	flexedge_J:         [^]f64, // flex edge Jacobian                               (nJfe x 1)
-	flexedge_length:    [^]f64, // flex edge lengths                                (nflexedge x 1)
-	flexvert_J:         [^]f64, // flex vertex Jacobian                             (nJfv x 2)
-	flexvert_length:    [^]f64, // flex vertex lengths                              (nflexvert x 2)
-	bvh_aabb_dyn:       [^]f64, // global bounding box (center, size)               (nbvhdynamic x 6)
+	flexvert_xpos:      [^]f64, // Cartesian flex vertex positions                (nflexvert x 3)
+	flexelem_aabb:      [^]f64, // flex element bounding boxes (center, size)     (nflexelem x 6)
+	flexelem_krot:      [^]f64, // corotated element stiffness (implicit only)    (nflexstiffness x 1)
+	flex_hessian_valid: [^]b8,  // Cartesian stretch Hessian cache is current     (nflex x 1)
+	flexvert_hessian:   [^]f64, // symmetric diagonal Hessian blocks              (nflexvert x 6)
+	flexedge_hessian:   [^]f64, // oriented off-diagonal Hessian blocks           (nflexedge x 9)
+	flexedge_J:         [^]f64, // flex edge Jacobian                             (nJfe x 1)
+	flexedge_length:    [^]f64, // flex edge lengths                              (nflexedge x 1)
+	bvh_aabb_dyn:       [^]f64, // global bounding box (center, size)             (nbvhdynamic x 6)
+
+	// AL contact state carried across steps (flag ipc, not in mjtState)
+	flexvert_lambda:    [^]f64, // weighted sum of flex contact multipliers       (nflexvert x 1)
+	flexvert_conage:    [^]i32, // flex contact age: <0 loaded, >0 steps since    (nflexvert x 1)
 
 	// computed by mj_fwdPosition/mj_tendon
 	ten_wrapadr:        [^]i32, // start address of tendon's path                   (ntendon x 1)
@@ -307,16 +245,15 @@ Data :: struct {
 	wrap_xpos:          [^]f64, // Cartesian 3D points in all paths                 (nwrap x 6)
 
 	// computed by mj_fwdPosition/mj_transmission
-	actuator_length:    [^]f64, // actuator lengths                                 (nu x 1)
-	moment_rownnz:      [^]i32, // number of non-zeros in actuator_moment row       (nu x 1)
-	moment_rowadr:      [^]i32, // row start address in colind array                (nu x 1)
+	actuator_length:    [^]f64, // actuator lengths, one per force output           (nout x 1)
+	moment_rownnz:      [^]i32, // number of non-zeros in actuator_moment row       (nout x 1)
+	moment_rowadr:      [^]i32, // row start address in colind array                (nout x 1)
 	moment_colind:      [^]i32, // column indices in sparse Jacobian                (nJmom x 1)
 	actuator_moment:    [^]f64, // actuator moments                                 (nJmom x 1)
 
 	// computed by mj_fwdPosition/mj_makeM
 	crb:                [^]f64, // com-based composite inertia and mass             (nbody x 10)
-	qM:                 [^]f64, // inertia (sparse)                                 (nM x 1)
-	M:                  [^]f64, // reduced inertia (compressed sparse row)          (nC x 1)
+	M:                  [^]f64, // inertia (sparse)                                 (nC x 1)
 
 	// computed by mj_fwdPosition/mj_factorM
 	qLD:                [^]f64, // L'*D*L factorization of M (sparse)               (nC x 1)
@@ -326,18 +263,18 @@ Data :: struct {
 	bvh_active:         [^]b8, // was bounding volume checked for collision        (nbvh x 1)
 
 	// computed by mj_updateSleep
-	tree_awake:         [^]tSleepState, // is tree awake; 0: asleep; 1: awake               (ntree x 1)
+	tree_awake:         [^]i32,         // is tree awake; 0: asleep; 1: awake               (ntree x 1)
 	body_awake:         [^]tSleepState, // body sleep state (mjtSleepState)                 (nbody x 1)
-	body_awake_ind:     [^]i32, // indices of awake and static bodies               (nbody x 1)
-	parent_awake_ind:   [^]i32, // indices of bodies with awake or static parents   (nbody x 1)
-	dof_awake_ind:      [^]i32, // indices of awake dofs                            (nv x 1)
+	body_awake_ind:     [^]i32,         // indices of awake and static bodies               (nbody x 1)
+	parent_awake_ind:   [^]i32,         // indices of bodies with awake or static parents   (nbody x 1)
+	dof_awake_ind:      [^]i32,         // indices of awake dofs                            (nv x 1)
 
 	//-------------------- POSITION, VELOCITY dependent
 
 	// computed by mj_fwdVelocity
 	flexedge_velocity:  [^]f64, // flex edge velocities                             (nflexedge x 1)
 	ten_velocity:       [^]f64, // tendon velocities                                (ntendon x 1)
-	actuator_velocity:  [^]f64, // actuator velocities                              (nu x 1)
+	actuator_velocity:  [^]f64, // actuator velocities, one per force output        (nout x 1)
 
 	// computed by mj_fwdVelocity/mj_comVel
 	cvel:               [^]f64, // com-based velocity (rot:lin)                     (nbody x 6)
@@ -351,6 +288,7 @@ Data :: struct {
 	qfrc_damper:        [^]f64, // passive damper force                             (nv x 1)
 	qfrc_gravcomp:      [^]f64, // passive gravity compensation force               (nv x 1)
 	qfrc_fluid:         [^]f64, // passive fluid force                              (nv x 1)
+	qfrc_adhesion:      [^]f64, // passive contact adhesion force                   (nv x 1)
 	qfrc_passive:       [^]f64, // total passive force                              (nv x 1)
 
 	// computed by mj_sensorVel/mj_subtreeVel if needed
@@ -365,23 +303,25 @@ Data :: struct {
 	qDeriv:             [^]f64, // d (passive + actuator - bias) / d qvel           (nD x 1)
 
 	// computed by mj_implicit/mju_factorLUSparse
-	qLU:                [^]f64, // sparse LU of (qM - dt*qDeriv)                    (nD x 1)
+	qLU:                [^]f64, // sparse LU of (M - dt*qDeriv)                     (nD x 1)
 
 	//-------------------- POSITION, VELOCITY, CONTROL/ACCELERATION dependent
 
 	// computed by mj_fwdActuation
-	actuator_force:     [^]f64, // actuator force in actuation space                (nu x 1)
-	qfrc_actuator:      [^]f64, // actuator force                                   (nv x 1)
+	actuator_force:     [^]f64, // actuator force in actuation space                (nout x 1)
+	qfrc_actuator:      [^]f64, // actuator force in joint space                    (nv x 1)
 
 	// computed by mj_fwdAcceleration
 	qfrc_smooth:        [^]f64, // net unconstrained force                          (nv x 1)
 	qacc_smooth:        [^]f64, // unconstrained acceleration                       (nv x 1)
 
 	// computed by mj_fwdConstraint/mj_inverse
-	qfrc_constraint:    [^]f64, // constraint force                                 (nv x 1)
+	qfrc_constraint:    [^]f64, // constraint force (flag ipc: incl. flex contact)  (nv x 1)
 
 	// computed by mj_inverse
-	qfrc_inverse:       [^]f64, // net external force; should equal: qfrc_applied + J'*xfrc_applied + qfrc_actuator   (nv x 1)
+	qfrc_inverse:       ^f64, // net external force; should equal:
+
+	// qfrc_applied + J'*xfrc_applied + qfrc_actuator   (nv x 1)
 
 	// computed by mj_sensorAcc/mj_rnePostConstraint if needed; rotation:translation format
 	cacc:               [^]f64, // com-based acceleration                           (nbody x 6)
@@ -395,20 +335,20 @@ Data :: struct {
 
 	// computed by mj_makeConstraint
 	efc_type:           [^]tConstraint, // constraint type (mjtConstraint)                  (nefc x 1)
-	efc_id:             [^]i32, // id of object of specified type                   (nefc x 1)
-	efc_J_rownnz:       [^]i32, // number of non-zeros in constraint Jacobian row   (nefc x 1)
-	efc_J_rowadr:       [^]i32, // row start address in colind array                (nefc x 1)
-	efc_J_rowsuper:     [^]i32, // number of subsequent rows in supernode           (nefc x 1)
-	efc_J_colind:       [^]i32, // column indices in constraint Jacobian            (nJ x 1)
-	efc_J:              [^]f64, // constraint Jacobian                              (nJ x 1)
-	efc_pos:            [^]f64, // constraint position (equality, contact)          (nefc x 1)
-	efc_margin:         [^]f64, // inclusion margin (contact)                       (nefc x 1)
-	efc_frictionloss:   [^]f64, // frictionloss (friction)                          (nefc x 1)
-	efc_diagApprox:     [^]f64, // approximation to diagonal of A                   (nefc x 1)
-	efc_KBIP:           [^]f64, // stiffness, damping, impedance, imp'              (nefc x 4)
-	efc_D:              [^]f64, // constraint mass                                  (nefc x 1)
-	efc_R:              [^]f64, // inverse constraint mass                          (nefc x 1)
-	tendon_efcadr:      [^]i32, // first efc address involving tendon; -1: none     (ntendon x 1)
+	efc_id:             [^]i32,         // id of object of specified type                   (nefc x 1)
+	efc_J_rownnz:       [^]i32,         // number of non-zeros in constraint Jacobian row   (nefc x 1)
+	efc_J_rowadr:       [^]i32,         // row start address in colind array                (nefc x 1)
+	efc_J_rowsuper:     [^]i32,         // number of subsequent rows in supernode           (nefc x 1)
+	efc_J_colind:       [^]i32,         // column indices in constraint Jacobian            (nJ x 1)
+	efc_J:              [^]f64,         // constraint Jacobian                              (nJ x 1)
+	efc_pos:            [^]f64,         // constraint position (equality, contact)          (nefc x 1)
+	efc_margin:         [^]f64,         // inclusion margin (contact)                       (nefc x 1)
+	efc_frictionloss:   [^]f64,         // frictionloss (friction)                          (nefc x 1)
+	efc_diagA:          [^]f64,         // diagonal of A matrix, approximate or exact       (nefc x 1)
+	efc_KBIP:           [^]f64,         // stiffness, damping, impedance, imp'              (nefc x 4)
+	efc_D:              [^]f64,         // constraint mass                                  (nefc x 1)
+	efc_R:              [^]f64,         // inverse constraint mass                          (nefc x 1)
+	tendon_efcadr:      [^]i32,         // first efc address involving tendon; -1: none     (ntendon x 1)
 
 	// computed by mj_island (island tree structure)
 	tree_island:        [^]i32, // island id of this tree; -1: none                 (ntree x 1)
@@ -427,12 +367,6 @@ Data :: struct {
 	// computed by mj_island (dofs sorted by island)
 	ifrc_smooth:        [^]f64, // net unconstrained force                          (nidof x 1)
 	iacc_smooth:        [^]f64, // unconstrained acceleration                       (nidof x 1)
-	iM_rownnz:          [^]i32, // inertia: non-zeros in each row                   (nidof x 1)
-	iM_rowadr:          [^]i32, // inertia: address of each row in iM_colind        (nidof x 1)
-	iM_colind:          [^]i32, // inertia: column indices of non-zeros             (nC x 1)
-	iM:                 [^]f64, // total inertia (sparse)                           (nC x 1)
-	iLD:                [^]f64, // L'*D*L factorization of M (sparse)               (nC x 1)
-	iLDiagInv:          [^]f64, // 1/diag(D)                                        (nidof x 1)
 	iacc:               [^]f64, // acceleration                                     (nidof x 1)
 
 	// computed by mj_island (island constraint structure)
@@ -446,19 +380,18 @@ Data :: struct {
 
 	// computed by mj_island (constraints sorted by island)
 	iefc_type:          [^]tConstraint, // constraint type (mjtConstraint)                  (nefc x 1)
-	iefc_id:            [^]i32, // id of object of specified type                   (nefc x 1)
-	iefc_J_rownnz:      [^]i32, // number of non-zeros in constraint Jacobian row   (nefc x 1)
-	iefc_J_rowadr:      [^]i32, // row start address in colind array                (nefc x 1)
-	iefc_J_rowsuper:    [^]i32, // number of subsequent rows in supernode           (nefc x 1)
-	iefc_J_colind:      [^]i32, // column indices in constraint Jacobian            (nJ x 1)
-	iefc_J:             [^]f64, // constraint Jacobian                              (nJ x 1)
-	iefc_frictionloss:  [^]f64, // frictionloss (friction)                          (nefc x 1)
-	iefc_D:             [^]f64, // constraint mass                                  (nefc x 1)
-	iefc_R:             [^]f64, // inverse constraint mass                          (nefc x 1)
+	iefc_id:            [^]i32,         // id of object of specified type                   (nefc x 1)
+	iefc_frictionloss:  [^]f64,         // frictionloss (friction)                          (nefc x 1)
+	iefc_D:             [^]f64,         // constraint mass                                  (nefc x 1)
+	iefc_R:             [^]f64,         // inverse constraint mass                          (nefc x 1)
 
 	// computed by mj_projectConstraint (PGS solver)
+	efc_Y_rownnz:       [^]i32, // number of non-zeros in Y row                     (nefc x 1)
+	efc_Y_rowadr:       [^]i32, // row start address in Y colind array              (nefc x 1)
+	efc_Y_colind:       [^]i32, // column indices in sparse Y                       (nY x 1)
+	efc_Y:              [^]f64, // whitened Jacobian Y = J*M^(-1/2)                 (nY x 1)
 	efc_AR_rownnz:      [^]i32, // number of non-zeros in AR                        (nefc x 1)
-	efc_AR_rowadr:      [^]i32, // row start address in colind array                (nefc x 1)
+	efc_AR_rowadr:      [^]i32, // row start address in AR colind array             (nefc x 1)
 	efc_AR_colind:      [^]i32, // column indices in sparse AR                      (nA x 1)
 	efc_AR:             [^]f64, // J*inv(M)*J' + R                                  (nA x 1)
 
@@ -468,19 +401,39 @@ Data :: struct {
 	efc_vel:            [^]f64, // velocity in constraint space: J*qvel             (nefc x 1)
 	efc_aref:           [^]f64, // reference pseudo-acceleration                    (nefc x 1)
 
+	// computed when the implicit effective metric M+K is active
+	efm_c:              [^]f64, // smooth-force shift h*K*qvel                      (nv x 1)
+	efm_diag:           [^]f64, // effective-metric diagonal h*D + h^2*K            (nv x 1)
+	efm_ck:             [^]f64, // diagonal stiffness h*k, for the smooth shift     (nv x 1)
+	efm_sdiag:          [^]f64, // diagonal additions to M in the backbone          (nv x 1)
+	efm_fluid:          [^]f64, // fluid drag blocks in M's sparsity pattern        (nC x 1)
+	efm_tid:            [^]i32, // ids of tendons with terms in the metric          (ntendon x 1)
+	efm_ts:             [^]f64, // tendon metric scale h^2*k + h*b, tid indexed     (ntendon x 1)
+	efm_tk:             [^]f64, // tendon stiffness h*k for shift, tid indexed      (ntendon x 1)
+	efm_aid:            [^]i32, // ids of actuators with terms in the metric        (nactuator x 1)
+	efm_as:             [^]f64, // actuator metric scale h^2*gp + h*gv, aid indexed (nactuator x 1)
+	efm_ak:             [^]f64, // actuator stiffness h*gp, aid indexed             (nactuator x 1)
+	efm_ca:             [^]f64, // actuation-stage smooth-force shift               (nv x 1)
+	efm_K_rownnz:       [^]i32, // effective-stiffness CSR row nonzeros             (nv x 1)
+	efm_K_rowadr:       [^]i32, // effective-stiffness CSR row addresses            (nv x 1)
+	efm_K_colind:       [^]i32, // effective-stiffness CSR column indices           (nefmK x 1)
+	efm_K_val:          [^]f64, // effective-stiffness CSR values                   (nefmK x 1)
+	efm_dofid:          [^]i32, // block k -> dof address of its vertex triple      (nefmdof x 1)
+	efm_con_ind:        [^]i32, // contact rows, packed [nnz, conid, colind...]     (nefmcon x 1)
+	efm_con_val:        [^]f64, // contact rows, packed [scale, force, val...]      (nefmcon x 1)
+	efm_conK:           [^]f64, // packed aggregated contact lower-triangle CSR     (nefmconK x 1)
+	efm_L:              [^]f64, // packed Cholesky factor of M+K or island lists    (nefmL x 1)
+
 	//-------------------- arena-allocated: POSITION, VELOCITY, CONTROL/ACCELERATION dependent
 
 	// computed by mj_fwdConstraint/mj_inverse
-	efc_b:              [^]f64, // linear cost term: J*qacc_smooth - aref           (nefc x 1)
-	iefc_aref:          [^]f64, // reference pseudo-acceleration                    (nefc x 1)
+	efc_b:              [^]f64,              // linear cost term: J*qacc_smooth - aref           (nefc x 1)
+	iefc_aref:          [^]f64,              // reference pseudo-acceleration                    (nefc x 1)
 	iefc_state:         [^]tConstraintState, // constraint state (mjtConstraintState)            (nefc x 1)
-	iefc_force:         [^]f64, // constraint force in constraint space             (nefc x 1)
+	iefc_force:         [^]f64,              // constraint force in constraint space             (nefc x 1)
 	efc_state:          [^]tConstraintState, // constraint state (mjtConstraintState)            (nefc x 1)
-	efc_force:          [^]f64, // constraint force in constraint space             (nefc x 1)
-	ifrc_constraint:    [^]f64, // constraint force                                 (nidof x 1)
-
-	// thread pool pointer
-	threadpool:         c.uintptr_t,
+	efc_force:          [^]f64,              // constraint force in constraint space             (nefc x 1)
+	ifrc_constraint:    [^]f64,              // constraint force                                 (nidof x 1)
 
 	// compilation signature
 	signature:          u64, // also held by the mjSpec that compiled the model
@@ -502,4 +455,11 @@ fTime :: proc "c" () -> f64
 fAct :: proc "c" (m: ^Model, d: ^Data, id: i32) -> f64
 
 // collision detection
-fCollision :: proc "c" (m: ^Model, d: ^Data, con: ^Contact, g1: i32, g2: i32, margin: f64) -> i32
+fCollision :: proc "c" (
+	m: ^Model,
+	d: ^Data,
+	con: ^PreContact,
+	g1: i32,
+	g2: i32,
+	margin: f64,
+) -> i32

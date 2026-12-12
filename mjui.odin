@@ -13,45 +13,45 @@
 // limitations under the License.
 package mujoco
 
-mjMAXUISECT     :: 10      // maximum number of sections
-mjMAXUIITEM     :: 200     // maximum number of items per section
-mjMAXUITEXT     :: 300     // maximum number of chars in edittext and other
-mjMAXUINAME     :: 40      // maximum number of chars in name
-mjMAXUIMULTI    :: 35      // maximum number of radio/select items in group
-mjMAXUIEDIT     :: 7       // maximum number of elements in edit list
-mjMAXUIRECT     :: 25      // maximum number of rectangles
-mjSEPCLOSED     :: 1000    // closed state of adjustable separator
-mjPRESERVE      :: 2000    // preserve section or separator state
+MAXUISECT :: 10   // maximum number of sections
+MAXUIITEM :: 200  // maximum number of items per section
+MAXUITEXT :: 300  // maximum number of chars in edittext and other
+MAXUINAME :: 40   // maximum number of chars in name
+MAXUIMULTI :: 35  // maximum number of radio/select items in group
+MAXUIEDIT :: 7    // maximum number of elements in edit list
+MAXUIRECT :: 25   // maximum number of rectangles
+SEPCLOSED :: 1000 // closed state of adjustable separator
+PRESERVE :: 2000  // preserve section or separator state
 
 // key codes matching GLFW (user must remap for other frameworks)
-mjKEY_ESCAPE     :: 256
-mjKEY_ENTER      :: 257
-mjKEY_TAB        :: 258
-mjKEY_BACKSPACE  :: 259
-mjKEY_INSERT     :: 260
-mjKEY_DELETE     :: 261
-mjKEY_RIGHT      :: 262
-mjKEY_LEFT       :: 263
-mjKEY_DOWN       :: 264
-mjKEY_UP         :: 265
-mjKEY_PAGE_UP    :: 266
-mjKEY_PAGE_DOWN  :: 267
-mjKEY_HOME       :: 268
-mjKEY_END        :: 269
-mjKEY_F1         :: 290
-mjKEY_F2         :: 291
-mjKEY_F3         :: 292
-mjKEY_F4         :: 293
-mjKEY_F5         :: 294
-mjKEY_F6         :: 295
-mjKEY_F7         :: 296
-mjKEY_F8         :: 297
-mjKEY_F9         :: 298
-mjKEY_F10        :: 299
-mjKEY_F11        :: 300
-mjKEY_F12        :: 301
-mjKEY_NUMPAD_0   :: 320
-mjKEY_NUMPAD_9   :: 329
+KEY_ESCAPE :: 256
+KEY_ENTER :: 257
+KEY_TAB :: 258
+KEY_BACKSPACE :: 259
+KEY_INSERT :: 260
+KEY_DELETE :: 261
+KEY_RIGHT :: 262
+KEY_LEFT :: 263
+KEY_DOWN :: 264
+KEY_UP :: 265
+KEY_PAGE_UP :: 266
+KEY_PAGE_DOWN :: 267
+KEY_HOME :: 268
+KEY_END :: 269
+KEY_F1 :: 290
+KEY_F2 :: 291
+KEY_F3 :: 292
+KEY_F4 :: 293
+KEY_F5 :: 294
+KEY_F6 :: 295
+KEY_F7 :: 296
+KEY_F8 :: 297
+KEY_F9 :: 298
+KEY_F10 :: 299
+KEY_F11 :: 300
+KEY_F12 :: 301
+KEY_NUMPAD_0 :: 320
+KEY_NUMPAD_9 :: 329
 
 //---------------------------------- primitive types (mjt) -----------------------------------------
 tButton :: enum u32 {
@@ -107,44 +107,44 @@ fItemEnable :: proc "c" (category: i32, data: rawptr) -> i32
 //---------------------------------- mjuiState -----------------------------------------------------
 uiState :: struct {
 	// constants set by user
-	nrect:    i32,       // number of rectangles used
-	rect:     [25]rRect, // rectangles (index 0: entire window)
-	userdata: rawptr,    // pointer to user data (for callbacks)
+	nrect:       i32,       // number of rectangles used
+	rect:        [25]rRect, // rectangles (index 0: entire window)
+	userdata:    rawptr,    // pointer to user data (for callbacks)
 
 	// event type
-	type: i32, // (type mjtEvent)
+	type:        i32, // (type mjtEvent)
 
 	// mouse buttons
-	left:        i32, // is left button down
-	right:       i32, // is right button down
-	middle:      i32, // is middle button down
-	doubleclick: i32, // is last press a double click
-	button:      i32, // which button was pressed (mjtButton)
-	buttontime:  f64, // time of last button press
+	left:        i32,     // is left button down
+	right:       i32,     // is right button down
+	middle:      i32,     // is middle button down
+	doubleclick: i32,     // is last press a double click
+	button:      tButton, // which button was pressed (mjtButton)
+	buttontime:  f64,     // time of last button press
 
 	// mouse position
-	x:  f64, // x position
-	y:  f64, // y position
-	dx: f64, // x displacement
-	dy: f64, // y displacement
-	sx: f64, // x scroll
-	sy: f64, // y scroll
+	x:           f64, // x position
+	y:           f64, // y position
+	dx:          f64, // x displacement
+	dy:          f64, // y displacement
+	sx:          f64, // x scroll
+	sy:          f64, // y scroll
 
 	// keyboard
-	control: i32, // is control down
-	shift:   i32, // is shift down
-	alt:     i32, // is alt down
-	key:     i32, // which key was pressed
-	keytime: f64, // time of last key press
+	control:     i32, // is control down
+	shift:       i32, // is shift down
+	alt:         i32, // is alt down
+	key:         i32, // which key was pressed
+	keytime:     f64, // time of last key press
 
 	// rectangle ownership and dragging
-	mouserect:  i32, // which rectangle contains mouse
-	dragrect:   i32, // which rectangle is dragged with mouse
-	dragbutton: i32, // which button started drag (mjtButton)
+	mouserect:   i32,     // which rectangle contains mouse
+	dragrect:    i32,     // which rectangle is dragged with mouse
+	dragbutton:  tButton, // which button started drag (mjtButton)
 
 	// files dropping (only valid when type == mjEVENT_FILESDROP)
-	dropcount: i32,      // number of files dropped
-	droppaths: ^cstring, // paths to files dropped
+	dropcount:   i32,      // number of files dropped
+	droppaths:   ^cstring, // paths to files dropped
 } // mouse and keyboard state
 
 //---------------------------------- mjuiThemeSpacing ----------------------------------------------
@@ -219,7 +219,7 @@ uiItemEdit :: struct {
 
 uiItem :: struct {
 	// common properties
-	type:      i32,    // type (mjtItem)
+	type:      tItem,  // type (mjtItem)
 	name:      [40]i8, // name
 	state:     i32,    // 0: disable, 1: enable, 2+: use predicate
 	pdata:     rawptr, // data pointer (type-specific)
@@ -228,7 +228,7 @@ uiItem :: struct {
 	userid:    i32,    // user-supplied id (for event handling)
 
 	// type-specific properties
-	using _: struct #raw_union {
+	using _:   struct #raw_union {
 		single: uiItemSingle, // check and button
 		multi:  uiItemMulti,  // static, radio and select
 		slider: uiItemSlider, // slider
@@ -236,20 +236,20 @@ uiItem :: struct {
 	},
 
 	// internal
-	rect: rRect, // rectangle occupied by item
-	skip: i32,   // item skipped due to closed separator
+	rect:      rRect, // rectangle occupied by item
+	skip:      i32,   // item skipped due to closed separator
 } // UI item
 
 //---------------------------------- mjuiSection ---------------------------------------------------
 uiSection :: struct {
 	// properties
-	name:     [40]i8,      // name
-	state:    i32,         // section state (mjtSection)
-	modifier: i32,         // 0: none, 1: control, 2: shift; 4: alt
-	shortcut: i32,         // shortcut key; 0: undefined
-	checkbox: i32,         // 0: none, 1: unchecked, 2: checked
-	nitem:    i32,         // number of items in use
-	item:     [200]uiItem, // preallocated array of items
+	name:      [40]i8,      // name
+	state:     tSection,    // section state (mjtSection)
+	modifier:  i32,         // 0: none, 1: control, 2: shift; 4: alt
+	shortcut:  i32,         // shortcut key; 0: undefined
+	checkbox:  i32,         // 0: none, 1: unchecked, 2: checked
+	nitem:     i32,         // number of items in use
+	item:      [200]uiItem, // preallocated array of items
 
 	// internal
 	rtitle:    rRect, // rectangle occupied by title
@@ -260,19 +260,19 @@ uiSection :: struct {
 //---------------------------------- mjUI ----------------------------------------------------------
 UI :: struct {
 	// constants set by user
-	spacing:   uiThemeSpacing, // UI theme spacing
-	color:     uiThemeColor,   // UI theme color
-	predicate: fItemEnable,    // callback to set item state programmatically
-	userdata:  rawptr,         // pointer to user data (passed to predicate)
-	rectid:    i32,            // index of this ui rectangle in mjuiState
-	auxid:     i32,            // aux buffer index of this ui
-	radiocol:  i32,            // number of radio columns (0 defaults to 2)
+	spacing:        uiThemeSpacing, // UI theme spacing
+	color:          uiThemeColor,   // UI theme color
+	predicate:      fItemEnable,    // callback to set item state programmatically
+	userdata:       rawptr,         // pointer to user data (passed to predicate)
+	rectid:         i32,            // index of this ui rectangle in mjuiState
+	auxid:          i32,            // aux buffer index of this ui
+	radiocol:       i32,            // number of radio columns (0 defaults to 2)
 
 	// UI sizes (framebuffer units)
-	width:     i32, // width
-	height:    i32, // current height
-	maxheight: i32, // height when all sections open
-	scroll:    i32, // scroll from top of UI
+	width:          i32, // width
+	height:         i32, // current height
+	maxheight:      i32, // height when all sections open
+	scroll:         i32, // scroll from top of UI
 
 	// mouse focus and count
 	mousesect:      i32, // 0: none, -1: scroll, otherwise 1+section
@@ -282,25 +282,24 @@ UI :: struct {
 	mousesectcheck: i32, // 0: none, otherwise 1+section
 
 	// keyboard focus and edit
-	editsect:    i32,     // 0: none, otherwise 1+section
-	edititem:    i32,     // item within section
-	editcursor:  i32,     // cursor position
-	editscroll:  i32,     // horizontal scroll
-	edittext:    [300]i8, // current text
-	editchanged: ^uiItem, // pointer to changed edit in last mjui_event
+	editsect:       i32,     // 0: none, otherwise 1+section
+	edititem:       i32,     // item within section
+	editcursor:     i32,     // cursor position
+	editscroll:     i32,     // horizontal scroll
+	edittext:       [300]i8, // current text
+	editchanged:    ^uiItem, // pointer to changed edit in last mjui_event
 
 	// sections
-	nsect: i32,           // number of sections in use
-	sect:  [10]uiSection, // preallocated array of sections
+	nsect:          i32,           // number of sections in use
+	sect:           [10]uiSection, // preallocated array of sections
 } // entire UI
 
 //---------------------------------- mjuiDef -------------------------------------------------------
 uiDef :: struct {
-	type:     i32,     // type (mjtItem); -1: section
+	type:     tItem,   // type (mjtItem); -1: section
 	name:     [40]i8,  // name
 	state:    i32,     // state
 	pdata:    rawptr,  // pointer to data
 	other:    [300]i8, // string with type-specific properties
 	otherint: i32,     // int with type-specific properties
 } // table passed to mjui_add()
-

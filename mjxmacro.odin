@@ -13,3 +13,7 @@
 // limitations under the License.
 package mujoco
 
+// how mj_setConst uses an mjModel array: reads it, writes it, or both
+SC_IN :: (1 << 0)
+SC_OUT :: (1 << 1)
+SC_INOUT :: (SC_IN | SC_OUT)

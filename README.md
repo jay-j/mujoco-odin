@@ -1,24 +1,36 @@
 # MuJoCo Odin Bindings
-[MuJoCo](https://mujoco.org/) is fantastic! Here is a set of Odin bindings for MuJoCo 3.8.0.
+[MuJoCo](https://mujoco.org/) is fantastic! Here is a set of Odin bindings for MuJoCo 4.1.0.
 
 # Note to Self: Updating Bindings
-1. Use [odin-c-bindgen](https://github.com/karl-zylinski/odin-c-bindgen/tree/main) with the `bindgen.sjson` included here to make a rough first pass.
-2. Update several fields to `bit_set`:
-  - `mjdata.odin : tState `
-  - `mjModel.odin : tDisableBit`
-  - `mjModel.odin : tEnableBit`
+1. Setup folder structure
+```
+mujoco/
+  |---/mujoco-4.1.0 (downloaded release folder)
+  |---/odin-bindings (this repo)
+```
 
-3. Convert all array pointers to multi-pointers.
-Search regex: ` ^.*\(.* x .*\)`
+2. Update `bindgen.sjson` fields `inputs` and `clang_include_paths` to point to the MuJoCo release folder
+ - Note: in `4.1.0` there is a case typo in the comments for `mjtSameFrame` that prevents my hacky post-processing from running correctly unless the correct case is used.
 
-4. Remove the `mj_` prefix from foreign functions in  `mujoco.odin` and add in the linked library loading.
+3. From `mujoco/` call [odin-c-bindgen](https://github.com/karl-zylinski/odin-c-bindgen/tree/main) with the `bindgen.sjson`
+`/media/data/Programs/odin-c-bindgen/bindgen.bin ./bindgen.sjson`
+
+4. `cd odin-bindings` and run the post processor `./_cleanup_scripts/_cleanup_scripts`.
+- Converts array pointers to multi-pointers.
+- Replaces integers with their enum types.
+- Runs [odinfmt](https://github.com/DanielGavin/ols) with the `odinfmt.json` from this repository.
+- Adds the `foreign import` statement to link to the `dll`. Note that this has hardcoded versions and needs manual fixing.
+
+
+YOU ARE HERE
+
+
+
 
 5. Delete otherwise-empty files.
 
 6. Change functions taking integers to `enum` types.
 
-## TODO:
-- What to do with the `mju_` prefix functions?
 
 # Building on Mac
 

@@ -17,13 +17,13 @@ main :: proc() {
 	load_errors: [1000]u8
 	m = mj.loadXML("demo.xml", nil, cstring(&load_errors[0]), len(load_errors))
 	if m == nil {
-		mj.mju_error(cstring(&load_errors[0]))
+		mj.u_error(cstring(&load_errors[0]))
 	}
 	d = mj.makeData(m)
 
 	// Conect the model to the rendering system
-	mj.mjv_makeScene(m, &gfx.scn, 2000)
-	mj.mjr_makeContext(m, &gfx.con, i32(mj.tFontScale._150))
+	mj.v_makeScene(m, &gfx.scn, 2000)
+	mj.r_makeContext(m, &gfx.con, i32(mj.tFontScale._150))
 
 	main_loop: for {
 		// Process events (mouse, keyboard)
@@ -43,7 +43,7 @@ main :: proc() {
 		}
 
 		// Get the latest scene drawn to the backbuffer
-		mj.mjv_updateScene(m, d, &gfx.opt, nil, &gfx.cam, .ALL, &gfx.scn)
+		mj.v_updateScene(m, d, &gfx.opt, nil, &gfx.cam, .ALL, &gfx.scn)
 		window_update_and_render(&gfx)
 
 		// NOTE: Insert any custom GUI overlay code here
@@ -54,8 +54,8 @@ main :: proc() {
 		time.accurate_sleep(16 * time.Millisecond)
 	}
 
-	mj.mjv_freeScene(&gfx.scn)
-	mj.mjr_freeContext(&gfx.con)
+	mj.v_freeScene(&gfx.scn)
+	mj.r_freeContext(&gfx.con)
 	mj.deleteData(d)
 	mj.deleteModel(m)
 }
@@ -106,10 +106,10 @@ window_init :: proc(gfx: ^Gfx) {
 
 
 	// Setup the window in mujoco
-	mj.mjv_defaultCamera(&gfx.cam)
-	mj.mjv_defaultOption(&gfx.opt)
-	mj.mjv_defaultScene(&gfx.scn)
-	mj.mjr_defaultContext(&gfx.con)
+	mj.v_defaultCamera(&gfx.cam)
+	mj.v_defaultOption(&gfx.opt)
+	mj.v_defaultScene(&gfx.scn)
+	mj.r_defaultContext(&gfx.con)
 }
 
 
@@ -118,5 +118,5 @@ window_update_and_render :: proc(gfx: ^Gfx) {
 	gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 	viewport := mj.rRect{}
 	SDL.GetWindowSize(gfx.window, &viewport.width, &viewport.height)
-	mj.mjr_render(viewport, &gfx.scn, &gfx.con)
+	mj.r_render(viewport, &gfx.scn, &gfx.con)
 }
