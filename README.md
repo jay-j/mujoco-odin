@@ -1,5 +1,7 @@
 # MuJoCo Odin Bindings
-[MuJoCo](https://mujoco.org/) is fantastic! Here is a set of Odin bindings for MuJoCo 4.1.0.
+[MuJoCo](https://mujoco.org/) is fantastic! Here is a set of Odin bindings for MuJoCo 4.1.0 (2026-12-01).
+
+See `tests/demo.odin` for a very minimal example.
 
 # Note to Self: Updating Bindings
 1. Setup folder structure
@@ -20,17 +22,6 @@ mujoco/
 - Replaces integers with their enum types.
 - Runs [odinfmt](https://github.com/DanielGavin/ols) with the `odinfmt.json` from this repository.
 - Adds the `foreign import` statement to link to the `dll`. Note that this has hardcoded versions and needs manual fixing.
-
-
-YOU ARE HERE
-
-
-
-
-5. Delete otherwise-empty files.
-
-6. Change functions taking integers to `enum` types.
-
 
 # Building on Mac
 
